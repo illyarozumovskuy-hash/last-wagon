@@ -1,0 +1,92 @@
+/* ===== ПОДІЇ В ДОРОЗІ Й БОСИ: тунель, чужий потяг, червоні кола =====
+   Усе рахує ведучий; гість отримує список подій і кола, а позиції виводить сам із пройденого шляху. */
+const isBoss = z => !!ZOMBIES[z.t].boss, BOSSES = Object.keys(ZOMBIES).filter(k => ZOMBIES[k].boss), EK = Object.keys(EVENTS), RZ = -5.4, MODW = 12;
+const RD = { tun: [], rail: [], port: [], dk: 0 };
+/* ---- моделі ---- */
+function buildRoad() {
+  const t = new Batch('stone').add(G.box, '#625b78', [0, 3.3, -3.75], [MODW, 6.6, .6]).add(G.box, '#4a4460', [0, .5, -3.4], [MODW, 1, .5]).add(G.box, '#4a4460', [0, 6.95, -2], [MODW, .7, 3.5]).add(G.box, '#3d3752', [0, 12.2, -2.4], [MODW, 9.9, 3.4]).add(G.box, '#33404a', [0, 17, -9.5], [MODW, .9, 17.6]).add(G.box, '#4a4460', [0, .3, 3.5], [MODW, .6, .5]);
+  for (let i = 0; i < 26; i++) { const r = q => { const v = Math.sin(i * 12.99 + q * 78.2) * 43758.5; return v - Math.floor(v); }; t.add(G.box, r(1) > .5 ? '#6d6685' : '#575070', [-5.5 + (i % 9) * 1.35 + (i / 9 | 0) % 2 * .6, 1.5 + (i / 9 | 0) * 1.75 + r(2) * .3, -3.43], [1.1, .5, .12]); if (i < 14) t.add(G.ico, i % 2 ? '#4b4463' : '#443d5a', [-5.6 + r(3) * 11.2, 8 + r(4) * 8.4, -.75], [.7 + r(5) * .8, .5 + r(6) * .7, .35], [r(7), r(8), r(9)]); }
+  t.add(G.box, '#7a7294', [-6, 3.3, -3.2], [.9, 6.6, .7]).add(G.box, '#7a7294', [-6, 6.5, -1.9], [.9, .55, 3.4]).add(G.box, '#7a7294', [-6, .55, 3.5], [.9, 1.1, .8]);
+  t.as('metal').add(G.cyl, '#8a5a44', [0, 5.6, -3.2], [.13, MODW, .13], [0, 0, Math.PI / 2]).add(G.cyl, '#3f5f6a', [0, 5.2, -3.25], [.08, MODW, .08], [0, 0, Math.PI / 2]);[-2.6, 3].forEach(x => t.add(G.box, '#ffc53d', [x, 6.58, -.95], [1.5, .12, 1.25]).as('flat').add(G.box, '#0d0816', [x, 6.52, -.95], [1.2, .1, 1]).as('metal'));   // люки, звідки падають
+  t.as('flat'); [[2, '#6a6078'], [1.6, '#76667a'], [1.25, '#86706f'], [.92, '#9c8068'], [.6, '#bf9462'], [.36, '#e6b86e']].forEach((q, i) => t.add(G.cyl, q[1], [0, 4, -3.345 + i * .012], [q[0], .02, q[0] * .92], [Math.PI / 2, 0, 0])); t.as('metal').add(G.box, '#2b2440', [0, 4.55, -3.2], [.5, .14, .4]).as('glow').add(G.sph, '#ffe2a0', [0, 4.25, -3.12], .22);
+  const p = new Batch('stone'); for (let i = 0; i < 7; i++) p.add(G.box, i % 2 ? '#8d86a6' : '#7b7494', [0, .55 + i * 1.12, -3.2], [1.7, 1.06, 2.1]); p.add(G.box, '#8d86a6', [0, 7.7, -1.4], [2, 1.7, 4.6]).add(G.box, '#a49dbb', [0, 8.7, -1.4], [2.3, .4, 5]).add(G.box, '#7b7494', [0, .8, 3.6], [1.7, 1.6, 1.4]).add(G.box, '#a49dbb', [0, 1.7, 3.6], [2, .3, 1.7]);
+  for (let i = 0; i < 6; i++) p.as('metal').add(G.box, i % 2 ? '#fff1d6' : '#f0503c', [0, 7, .1 - i * .5], [2.06, .32, .48]); [[-5, 3, -9, 5], [5, 3, -9, 5], [-2, 9, -8, 6], [2, 9, -8, 6], [0, 13, -9, 6]].forEach(q => p.as('stone').add(G.ico, '#3d3752', q.slice(0, 3), q[3], [q[0], 1, 0]));
+  const r = new Batch('stone').add(G.box, '#575157', [0, .01, 0], [MODW, .16, 3.6]).as('metal');[-.85, .85].forEach(z => r.add(G.box, '#a9785a', [0, .28, z], [MODW, .14, .16])); r.as('wood'); for (let i = 0; i < 8; i++) r.add(G.box, i % 3 ? '#5a4038' : '#4a342f', [-5.6 + i * 1.6, .14, 0], [.5, .15, 2.7], [0, (i * .37 % .12) - .06, 0]);
+  const mk = (b, n, a) => { const q = b.build().geometry; for (let i = 0; i < n; i++) { const m = new T.Mesh(q, MAT); m.receiveShadow = true; m.visible = false; W.s.add(m); a.push(m); } }; mk(t, 15, RD.tun); mk(p, 2, RD.port); mk(r, 17, RD.rail);
+  /* чужий потяг: іржавий, у шипах і з черепом спереду */
+  const c = new Batch(), pi = Math.PI / 2;[-7.6, -.8, 6].forEach((x, i) => { const a = ['#7d4a3a', '#5c6148', '#6f4257'][i]; c.as('metal').add(G.box, '#2b2036', [x, 1.05, 0], [6.2, .26, 2.1]).add(G.box, a, [x, 1.85, 0], [6, 1.5, 2.3]).add(G.box, '#3a2f45', [x, ROOF - .08, 0], [6.3, .2, 2.8]).add(G.box, '#a3683f', [x + 1.2, 1.9, 1.17], [1.5, .9, .1], [0, 0, .12]).add(G.box, '#8b9a8f', [x - 1.5, 1.6, 1.17], [1.2, .7, .1], [0, 0, -.2]);
+    [-2.3, -1.2, 1.2, 2.3].forEach(q => c.add(G.cyl, '#8f7a6a', [x + q, .72, 1], [.44, .2, .44], [pi, 0, 0]).add(G.cyl, '#2b2036', [x + q, .72, 1.06], [.3, .2, .3], [pi, 0, 0])); for (let q = 0; q < 5; q++) c.add(G.cone, '#c9b79a', [x - 2.6 + q * 1.3, 1.2, 1.35], [.13, .6, .13], [pi, 0, 0]); [-.4, .9].forEach(q => c.as('glow').add(G.box, '#9be05a', [x + q * 2.1 - .5, 2.2, 1.18], [.6, .34, .05]).as('metal')); });
+  c.add(G.cyl, '#4a3a4a', [11.2, 2, 0], [.95, 3.6, .95], [0, 0, pi]).add(G.box, '#2b2036', [11.2, 1, 0], [4.2, .4, 2.1]).add(G.cyl, '#2b2036', [12.2, 3.4, 0], [.3, 1.4, .3]).add(G.cone, '#2b2036', [12.2, 4.1, 0], [.55, .6, .55], [Math.PI, 0, 0]);[10.2, 11.6, 12.6].forEach(x => c.add(G.cyl, '#8f7a6a', [x, .75, 1], [.5, .2, .5], [pi, 0, 0]));
+  c.as('stone').add(G.sph, '#efe6d0', [13.3, 2.1, 0], [.75, .85, .8]).add(G.box, '#efe6d0', [13.55, 1.35, 0], [.6, .5, .9]).as('glow').add(G.sph, '#9be05a', [13.85, 2.2, .32], .2).add(G.sph, '#9be05a', [13.85, 2.2, -.32], .2); RD.train = new T.Group(); c.build(MAT, RD.train); RD.train.visible = false; RD.train.position.z = RZ; W.s.add(RD.train);
+}
+/* ---- план поїздки ---- */
+function planRoad() {   // на ділянках із босом подій немає; з четвертої станції їх по дві
+  g.marks.forEach(m => W.s.remove(m.g)); g.marks = []; const s = g.st, at = !s || s % 3 === 2 ? [] : s > 3 ? [rnd(190, 230), rnd(545, 580)] : [rnd(300, 460)]; g.evs = at.map(a => ({ k: g.lastEv = g.lastEv === 'tunnel' ? 'raid' : 'tunnel', a: Math.round(a) }));
+}
+const nextBoss = () => { if (!g.bs || !g.bs.length) g.bs = BOSSES.map(k => [k === g.lb ? 2 : Math.random(), k]).sort((a, b) => a[0] - b[0]).map(q => q[1]); return g.lb = g.bs.shift(); };
+const inTunnel = () => { const e = g.evs[0]; return !!e && e.k === 'tunnel' && e.on && e.x < LOCO + 14 && e.x1 > tail(); };
+function clearRoad() { g.zs.forEach(z => { if (z.st === 'perch') { z.st = 'out'; z.p.x = -80; } }); g.evs.length = 0; }
+/* ---- червоне коло: сюди зараз щось упаде ---- */
+const markG = { r: new T.RingGeometry(.84, 1, 30), d: new T.CircleGeometry(1, 24) }, markM = { r: new T.MeshBasicMaterial({ color: '#ff3b2f', transparent: true, opacity: .95, depthWrite: false, side: T.DoubleSide }), d: new T.MeshBasicMaterial({ color: '#ff3b2f', transparent: true, opacity: .42, depthWrite: false }) };
+function mark(x, z, r, t, k = 0, x0 = 0, z0 = 0, id = 0) {
+  const o = new T.Group(), a = new T.Mesh(markG.r, markM.r), d = new T.Mesh(markG.d, markM.d); a.scale.setScalar(r); o.add(a, d); o.rotation.x = -Math.PI / 2; o.position.set(x, ROOF + .09, z); W.s.add(o); const m = { id: id || (g.mid = (g.mid || 0) + 1), x, z, r, T: t, t: 0, k, x0, z0, g: o, d };
+  if (k) { m.rock = new T.Mesh(G.ico, partM.rock = partM.rock || new T.MeshLambertMaterial({ color: '#8d86a6' })); m.rock.scale.setScalar(.5); m.rock.castShadow = true; W.s.add(m.rock); } g.marks.push(m); return m;
+}
+const near2 = (x, z, r) => [g, net.mate].filter(w => w && Math.hypot(w.x - x, w.z - z) < r);
+function stepMarks(dt) {
+  g.marks = g.marks.filter(m => {
+    m.t += dt; const k = Math.min(1, m.t / m.T); m.d.scale.setScalar(Math.max(.02, m.r * k)); m.g.visible = k < .7 || (g.t * 16 | 0) % 2 === 0;
+    if (m.rock) { m.rock.position.set(lerp(m.x0, m.x, k), lerp(4.6, ROOF + .3, k) + 14 * k * (1 - k), lerp(m.z0, m.z, k)); m.rock.rotation.set(m.t * 7, m.t * 5, 0); }
+    if (k < 1 && g.phase === 'ride' && !g.over) return true; W.s.remove(m.g); if (!m.rock) return false; W.s.remove(m.rock); if (k < 1) return false;
+    burst(W.s, V(m.x, ROOF + .3, m.z), ['#8d86a6', '#c9c2d8', '#ffb02e'], 12, 4); ring(V(m.x, ROOF + .1, m.z), '#ffb02e', m.r * 1.5, .3); beep(90, .2, 'square', .09, 50); g.shake = Math.max(g.shake, .16);
+    if (!guest()) { near2(m.x, m.z, m.r).forEach(hit); const c = g.cars.find(q => Math.abs(q.x - m.x) < CAR / 2); if (c && !c.burn) c.hp -= 6 * 1.05 ** g.st; } return false;
+  });
+}
+/* стрибок на дах: спершу коло, потім приземлення */
+function leap(z, x, zz, t, r, h) { x = clamp(x, tail() + .3, LOCO - 2); zz = clamp(zz, -1, 1); z.st = 'drop'; z.j = { x0: z.p.x, y0: z.p.y, z0: z.p.z, x1: x, z1: zz, t: 0, T: t, r, h }; mark(x, zz, r, t); }
+function stepDrop(z, dt) {
+  const j = z.j, p = z.p; if (!j) return; j.t += dt; const k = Math.min(1, j.t / j.T); p.x = lerp(j.x0, j.x1, k); p.z = lerp(j.z0, j.z1, k); p.y = j.h ? lerp(j.y0, ROOF, k) + j.h * 4 * k * (1 - k) : lerp(j.y0, ROOF, clamp((k - .45) / .55, 0, 1) ** 2);
+  if (k < 1) return; z.j = null; p.y = ROOF; if (p.x < tail() - .2) { z.st = 'run'; p.y = 0; return; } z.st = 'roof'; const slam = z.t === 'slam'; z.rest = slam ? 1.7 : .5; near2(p.x, p.z, j.r).forEach(hit);
+  burst(W.s, p.clone(), ['#e8c99a', '#fff8ec'], slam ? 22 : 6, slam ? 5 : 2.4); if (slam) { ring(V(p.x, ROOF + .1, p.z), '#ff7a35', j.r * 1.7, .4); g.shake = .45; buzz(50); beep(70, .4, 'sawtooth', .14, 35); const c = g.cars.find(q => Math.abs(q.x - p.x) < CAR / 2); if (c && !c.burn) c.hp -= 9 * 1.05 ** g.st; } else beep(140, .08, 'square', .05, 80);
+}
+/* ---- боси, крім першого ---- */
+function stepBoss(z, dt) {   // true: рух уже пораховано
+  const p = z.p, w = near2(p.x, p.z, 1e3).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0], go = (x, zz, s) => { const dx = x - p.x, dz = zz - p.z, d = Math.hypot(dx, dz); if (d <= s * dt) { p.x = x; p.z = zz; return true; } p.x += dx / d * s * dt; p.z += dz / d * s * dt; return d < .6; };
+  if (z.t === 'toss' && z.st === 'run') {   // біжить збоку й кидає каміння туди, де стоїть герой
+    go(clamp(w.x - 1, tail() + 1, LOCO - 4), -5.3, Math.abs(w.x - p.x) > 9 ? 11 : 5.5); if (guest() || Math.abs(w.x - p.x) > 8 || Math.abs(p.z + 5.3) > 1) { z.cd = Math.max(z.cd, .7); return true; }
+    if (z.cd < 0) { const n = z.hp < z.mx * .5 ? 3 : 1; z.cd = n > 1 ? 2.7 : 2; for (let i = 0; i < n; i++) mark(clamp(w.x + (i ? (i > 1 ? -2.7 : 2.7) : 0), tail() + .5, LOCO - 2), w.z, 1.15, 1.05 + i * .12, 1, p.x, p.z); beep(260, .2, 'triangle', .1, 520); } return true;
+  }
+  if (z.t === 'slam') {   // застрибує на дах і гепає: тікай із кола, а поки відсапується, стріляй
+    if (z.st === 'run') { if (go(tail() - 1.4, 0, 9) && !guest()) leap(z, w.x, w.z, 1.25, 1.9, 2.6); return true; }
+    if (z.st === 'roof') { p.y = ROOF; if (!guest() && (z.rest -= dt) < 0) leap(z, w.x, w.z, 1.2, 1.9, 2.4); return true; }
+  }
+  if (z.t === 'hook') {   // чіпляє якір до останнього вагона, і потяг ледве повзе
+    const x = tail() - 4.1; z.car = g.cars[g.cars.length - 1]; if (z.st === 'run') { if (go(x, 0, 9)) { z.st = 'cling'; toast('Якір зачепився! Поки він живий, потяг ледве їде', 3600); g.shake = .5; beep(120, .5, 'sawtooth', .12, 50); } return true; }
+    if (z.st === 'cling') { p.x = lerp(p.x, x, Math.min(1, dt * 6)); p.z = Math.sin(g.t * 2) * .3; if (!z.car.burn) z.car.hp -= ZOMBIES.hook.bite * BAL.bitePow ** g.st * dt; if (Math.random() < dt * 14) burst(W.s, V(tail() - .3, 1, rnd(-.6, .6)), ['#ffd36b', '#ffb02e'], 2, 3); return true; }
+  } return false;
+}
+const hooked = () => g.zs.some(z => z.t === 'hook' && z.st === 'cling' && z.hp > 0);
+/* ---- крок події ---- */
+function stepRoad(dt, v) {
+  stepMarks(dt); const e = g.evs[0], per = 17 / (BAL.meters * (LK().sp || 1)), ride = g.phase === 'ride' && !g.over; let dk = 0, kt = 0, kr = 0;
+  if (e && g.phase === 'ride' && g.leg > e.a - 130) {
+    const E = EVENTS[e.k], x = LOCO + 5 + (e.a - g.leg) * per; if (e.x === undefined || !guest() || Math.abs(x - e.x) > 8) e.x = x; else e.x = lerp(e.x - v * dt, x, Math.min(1, dt * 3)); e.x1 = e.x + E.len * per; e.on = 1; const f = (g.leg - e.a) / E.len;
+    if (!e.said) { e.said = 1; toast(E.say, 3400); beep(330, .5, 'sawtooth', .07, 260); if (e.k === 'raid') beep(220, 1, 'sawtooth', .08, 200); }
+    if (f > 0 && e.hp === undefined) e.hp = g.hp; if (f > 0) e.hp = Math.max(e.hp, g.hp);
+    if (e.k === 'tunnel') { kt = Math.ceil((e.x1 - e.x) / MODW); dk = clamp((Math.min(e.x1, LOCO) - Math.max(e.x, tail())) / (LOCO - tail()), 0, 1); for (let i = 0; i < RD.tun.length; i++) RD.tun[i].position.x = e.x + MODW / 2 + i * MODW; e.x1 = e.x + kt * MODW; RD.port[0].position.x = e.x; RD.port[1].position.x = e.x1; }
+    else { kr = Math.ceil((e.x1 - e.x) / MODW) + 2; for (let i = 0; i < RD.rail.length; i++) { RD.rail[i].position.set(e.x + MODW / 2 + i * MODW, 0, RZ); } const mid = (Math.max(tail(), LOCO - 30) + LOCO) / 2 - 3, a = clamp(f / .2, 0, 1), b = clamp((f - .84) / .16, 0, 1); e.rx = mid - 60 * (1 - a) ** 2 - 66 * b * b + Math.sin(g.t * .9) * .7; RD.train.position.x = e.rx; RD.train.position.y = Math.sin(g.t * 11) * .03; RD.train.rotation.x = Math.sin(g.t * 6) * .01; }
+    if (ride && !guest()) {
+      const T0 = () => pick(['walk', 'walk', 'fast', 'jump', 'jump', ...(g.st > 4 ? ['fat'] : [])]), soft = z => { z.hp = z.mx = z.hp * .55; return z; }, team = [g, net.mate].filter(Boolean), aim = () => pick(team), gap = Math.max(.5, 1.12 - g.st * .06) / (net.on ? 1.35 : 1) * rnd(.8, 1.2);
+      if (e.k === 'tunnel') { const w = aim(); if ((e.cd = (e.cd === undefined ? .4 : e.cd) - dt) < 0 && w.x > e.x + 3 && w.x < e.x1 - 6 && (e.n = (e.n || 0) + 1) < 24 && g.zs.length < 42) { e.cd = gap; const z = soft(spawn(T0())), x = clamp(w.x + (Math.random() < .45 ? rnd(-.8, .8) : rnd(-5, 5)), tail() + .5, LOCO - 2.3), q = rnd(-.8, .8); z.p.set(x, 6.3, q); leap(z, x, q, 1.05, .85, 0); } }
+      else { if (e.left === undefined) { e.left = Math.min(30, 11 + g.st * 2); e.pop = 0; } const up = g.zs.filter(q => q.st === 'perch' && alive(q)).length;
+        if (e.left > 0 && f < .78 && up < 6 && g.zs.length < 40 && (e.pop -= dt) < 0) { e.pop = f < .1 ? 0 : .5; e.left--; const z = soft(spawn(T0())); z.st = 'perch'; z.off = rnd(-10, 8); z.p.set(e.rx + z.off, ROOF, RZ + rnd(-.6, .6)); if (f > .1) burst(W.s, z.p.clone(), '#6d6685', 4, 2); }   // вилазять із люків, доки не скінчаться
+        if (f > .14 && f < .84 && (e.cd = (e.cd || .3) - dt) < 0) { e.cd = gap; const w = aim(), z = g.zs.filter(q => q.st === 'perch' && alive(q)).sort((a, b) => Math.abs(a.p.x - w.x) - Math.abs(b.p.x - w.x))[0]; if (z) leap(z, w.x + rnd(-1.6, 1.6), rnd(-.7, .7), 1, .85, 1.7); } }
+    }
+    if (f > 1 && !e.end) { e.end = 1; if (g.hp >= e.hp && ride) { const b = 12 + g.st * 2; if (!guest()) { g.scrap += b; g.score += b * 4 * g.mult; } toast(`Без жодної подряпини! +${b} брухту`, 2600); tune([523, 659, 784]); } }
+    if (e.x1 < -78 && f > 1) { g.zs = g.zs.filter(z => z.st !== 'perch' || (W.s.remove(z.m.g), false)); g.evs.shift(); kt = kr = 0; }
+  }
+  RD.tun.forEach((m, i) => m.visible = i < kt); RD.port.forEach(m => m.visible = kt > 0); RD.rail.forEach((m, i) => m.visible = i < kr); RD.train.visible = kr > 0;
+  /* у тунелі темно, світять лише лампи й фара */
+  const was = RD.dk; RD.dk = lerp(RD.dk, dk, Math.min(1, dt * 5)); if (was < .3 && RD.dk >= .3) beep(75, 1.6, 'sawtooth', .07, 60); W.hemi.intensity = .72 * (1 - .3 * RD.dk); W.sun.intensity = 1.02 * (1 - .72 * RD.dk); if (RD.dk > .01) W.s.fog.color.lerp(COL('#171026'), RD.dk * .85); if (W.lamp) W.lamp.material.opacity = .16 + .2 * RD.dk;
+  if (kt) W.props.forEach(m => m.visible = !(m.position.x > e.x - 4 && m.position.x < e.x1 + 4 && (m.position.z > 0 || m.position.z > -20))); else if (RD.pv) W.props.forEach(m => m.visible = true); RD.pv = kt;
+}

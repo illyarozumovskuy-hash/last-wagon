@@ -32,6 +32,6 @@ function audio() {
   if (ac.state === 'suspended' && !document.hidden) ac.resume(); return ac;
 }
 function vol() { if (!mus.g) return; const t = ac.currentTime, duck = g && g.over ? .35 : 1; mus.g.gain.setTargetAtTime(S.set.mus ** 1.5 * 3.2 * duck, t, .12); mus.sfx.gain.setTargetAtTime(S.set.sfx ** 1.5 * 1.4, t, .03); }
-const moodNow = () => mode !== 'play' ? 'menu' : g.phase === 'stop' && !g.over ? 'dock' : g.zs.some(z => z.t === 'boss' && z.hp > 0 && z.st !== 'out') ? 'boss' : 'ride';
+const moodNow = () => mode !== 'play' ? 'menu' : g.phase === 'stop' && !g.over ? 'dock' : g.zs.some(z => isBoss(z) && z.hp > 0 && z.st !== 'out') ? 'boss' : 'ride';
 setInterval(() => { if (!mus.g || ac.state !== 'running' || !g) return; if (!S.set.mus) { mus.next = 0; return; } const t = ac.currentTime; if (mus.next < t) mus.next = t + .08; if (mus.next - t < .3) { const m = moodNow(); if (m !== mus.mood) { if (mus.mood && m !== 'dock') mus.n -= mus.n % 8; mus.mood = m; } mus.next += playBar(ac, mus.g, mus.next, m, mus.n++); vol(); } }, 70);
 ['pointerdown', 'keydown', 'touchend'].forEach(e => addEventListener(e, () => audio(), { passive: true }));
