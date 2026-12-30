@@ -66,7 +66,7 @@ function mirror(s) {
   const M = net.mate; if (!M || g.over) return; if (Array.isArray(s.p)) { M.tx = n0(s.p[0], -600, 200) / 10; M.tz = n0(s.p[1], -11, 11) / 10; M.mv = s.p[2]; }
   /* етапи */
   if (s.ph && g.phase === 'ride') { arrive(); } if (!s.ph && g.phase === 'stop') { shut(); show('build', 0); show('horn', 1); show('stickz', 1); g.st = n0(s.st, 0, 999); depart(s.k ? 1 : 0); }
-  g.risk = s.k ? 1 : 0; g.mult = n0(s.mu, 1, 5); g.max = n0(s.mx, 1, 20); if (n0(s.hp, 0, 20) < g.hp) redFlash(); g.hp = n0(s.hp, 0, 20); g.heat = n0(s.he, 0, 1000) / 10; g.score = n0(s.po, 0, 1e9); g.dist = n0(s.di, 0, 1e9); g.leg = n0(s.le, 0, 5000); g.st = n0(s.st, 0, 999); g.horn = n0(s.ho, 0, 300) / 10; g.kills = n0(s.ki, 0, 1e6); g.sp += (n0(s.sp, 0, 100) / 100 - g.sp) * .5; if (s.pl) { W.plat.visible = true; const x = n0(s.pl, -900, 2000) / 10; W.plat.position.x = Math.abs(x - W.plat.position.x) > 4 ? x : lerp(W.plat.position.x, x, .3); }
+  g.risk = s.k ? 1 : 0; g.mult = n0(s.mu, 1, 5); g.max = n0(s.mx, 1, 20); if (n0(s.hp, 0, 20) < g.hp) { redFlash(); buzz(40); } g.hp = n0(s.hp, 0, 20); g.heat = n0(s.he, 0, 1000) / 10; g.score = n0(s.po, 0, 1e9); g.dist = n0(s.di, 0, 1e9); g.leg = n0(s.le, 0, 5000); g.st = n0(s.st, 0, 999); g.horn = n0(s.ho, 0, 300) / 10; g.kills = n0(s.ki, 0, 1e6); g.sp += (n0(s.sp, 0, 100) / 100 - g.sp) * .5; if (s.pl) { W.plat.visible = true; const x = n0(s.pl, -900, 2000) / 10; W.plat.position.x = Math.abs(x - W.plat.position.x) > 4 ? x : lerp(W.plat.position.x, x, .3); }
   Object.keys(s.up || {}).forEach(k => { if (UPS.some(u => u.id === k)) while (lvl(k) < n0(s.up[k], 0, 9)) takeUp(k); });
   /* вагони */
   let dirty = g.scrap !== s.sc; g.scrap = n0(s.sc, 0, 1e6); const ids = (Array.isArray(s.c) ? s.c : []).slice(0, 8);[...g.cars].forEach(c => { if (!ids.some(a => a[0] === c.id)) { if (g.cars.length > 1 || !ids.length) loseCar(c); dirty = 1; } });
@@ -81,9 +81,9 @@ function mirror(s) {
   if (s.ov) { RUN && 0; shut(); show('build', 0); lose(String(s.ov).slice(0, 60), 1); }
 }
 /* --- герой друга: однаково працює на обох телефонах; урон рахує лише ведучий --- */
-function stepMate(dt, run) {
+function stepMate(dt, run, dock) {
   const M = net.mate; if (!M) return; const H = HEROES[M.k], k = 1 - Math.exp(-dt * 11); M.x = lerp(M.x, clamp(M.tx, tail(), LOCO - 1.95), k); M.z = lerp(M.z, M.tz, k); M.cd -= dt; M.inv -= dt; M.at -= dt; M.wt -= dt; let w = '', car = null;
-  if (run && !M.mv) { if (coalXs().some(x => Math.abs(M.x - x) < .8)) { if (g.heat < 99.5) w = 'coal'; } else { car = g.cars.find(c => Math.abs(M.x - c.x) < .95); if (car && car.hp < car.mx - .5) w = 'fix'; } }
+  if ((run || dock) && !M.mv) { if (coalXs().some(x => Math.abs(M.x - x) < .8)) { if (g.heat < 99.5) w = 'coal'; } else { car = g.cars.find(c => Math.abs(M.x - c.x) < .95); if (car && car.hp < car.mx - .5) w = 'fix'; } }
   if (w === 'coal') { g.heat = Math.min(100, g.heat + BAL.heatAdd * dt); if (M.wt < 0) { M.wt = .3; burst(W.s, V(M.x + .9, ROOF + .3, 0), ['#ff8a2b', '#ffd36b'], 3, 2); } } if (w === 'fix') { car.hp = Math.min(car.mx, car.hp + BAL.repair * (H.fix || 1) * 2 ** lvl('fix') * dt); if (M.wt < 0) { M.wt = .28; burst(W.s, V(M.x, ROOF + .3, M.z), '#7fe3ff', 3, 2); } } M.work = w;
   if (run && (!w || H.both) && M.cd <= 0) { const t = fire(V(M.x, ROOF + .95, M.z), 1 + lvl('multi'), BAL.dmg * (H.dmg || 1) * 1.4 ** lvl('dmg'), BAL.range + (H.range || 0)); if (t) { M.cd = 1 / (BAL.rate * (H.rate || 1) * 1.25 ** lvl('rate')); M.aim = t; M.at = .35; const a = Math.atan2(t.p.x - M.x, t.p.z - M.z); flash(muzzle(M.h, a, M.x, M.z), '#fff3b0', .2); } }
   let f = w === 'coal' ? Math.PI / 2 : w === 'fix' ? 0 : M.at > 0 && M.aim ? Math.atan2(M.aim.p.x - M.x, M.aim.p.z - M.z) : M.mv ? Math.atan2(M.tx - M.x, M.tz - M.z || .01) : M.face, d = f - M.face; d = Math.atan2(Math.sin(d), Math.cos(d)); M.face += d * Math.min(1, dt * 12);

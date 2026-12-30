@@ -80,9 +80,11 @@ const SAVE = 'last-wagon-v3'; let S = { best: 0, runs: [], snd: 1, nuts: -1, loc
 try { S = { ...S, ...JSON.parse(localStorage.getItem(SAVE) || '{}') }; } catch (e) {}
 if (S.nuts < 0) S.nuts = Math.floor(S.best / 80);      // за рекорд, поставлений до появи депо
 if (!LOCOS[S.loco]) S.loco = 'old'; if (!HEROES[S.hero]) S.hero = 'driver';
+const SET0 = { mus: .5, sfx: .8, vib: 1, shake: 1, left: 0, gfx: 'auto' }; { const old = S.set; S.set = { ...SET0, ...(old || {}) }; if (!old && S.snd === 0) S.set.mus = S.set.sfx = 0; ['mus', 'sfx'].forEach(k => S.set[k] = Math.min(1, Math.max(0, +S.set[k] || 0))); }
+const buzz = p => { if (S.set.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
 const TRY = { loco: '', hero: '', ws: '', part: '' };   // що зараз лише роздивляємось, без покупки
 let RUN = null;       // у чужому потязі діє паровоз і майстерня друга
 const nutsFor = m => Math.max(5, Math.floor(m / 80)), wk = k => (RUN ? RUN.ws : S.ws)[k] || 0, LK = () => LOCOS[RUN ? RUN.loco : TRY.loco || S.loco], HK = () => HEROES[TRY.hero || S.hero], hasPart = k => !PARTS[k] || S.own.includes(k) || (net.on && net.parts.includes(k));
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} };
-let ac; function beep(f, d = .12, type = 'sine', v = .12, to) { if (!S.snd) return; try { ac = ac || new (window.AudioContext || webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + d); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.001, n + d); o.connect(g).connect(ac.destination); o.start(); o.stop(n + d); } catch (e) {} }
+let ac; function beep(f, d = .12, type = 'sine', v = .12, to) { if (!S.set.sfx || !audio()) return; try { const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + d); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.001, n + d); o.connect(g).connect(mus.sfx); o.start(); o.stop(n + d); } catch (e) {} }
 const tune = a => a.forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle', .14), i * 110));
