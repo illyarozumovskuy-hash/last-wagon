@@ -11,6 +11,7 @@ async function netInit() {
 const say = p => { if (net.room) net.room.presence(p).catch(() => {}); };
 /* --- пошук друга: хто раніше натиснув, той і веде потяг --- */
 function duo() {
+  if (DEV) { dlg('<h2>Режим розробника</h2><p>Удвох у ньому не грають, щоб другові не записався нечесний рекорд.</p><div class="two"><button class="go" id="x1">Вимкнути й грати вдвох</button><button id="x2">Назад</button></div>'); $('x1').onclick = () => { shut(); devSet(false); dress(); menu(); duo(); }; $('x2').onclick = shut; return; }
   if (!net.room) { dlg('<h2>Грати вдвох</h2><p>Тут немає зв’язку. Обоє маєте увійти в Claude, а друга треба запросити через кнопку Share (поширення за публічним посиланням не підходить).</p><button class="go" id="x1">Зрозуміло</button>'); $('x1').onclick = shut; netInit(); return; }
   if (net.room.begin) net.room.begin();
   net.wait = hosting() ? 1 : Date.now(); net.run = ''; say({ w: { t: net.wait, h: S.hero, o: S.own.filter(k => PARTS[k]) }, g: null, s: null, m: null });

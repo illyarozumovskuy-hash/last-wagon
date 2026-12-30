@@ -69,3 +69,15 @@ button.go{background:var(--coral);color:#fff;box-shadow:0 4px 0 #9d2a1c}
 #bpause{flex:none}#tip{width:max-content}
 @media(max-width:620px) and (orientation:portrait){#menu{padding-top:76px}#box .sh h2{font-size:21px}#skills{top:146px}.sl,.sg span{grid-template-columns:104px 1fr 30px}.sg span{width:104px}.sws .sw{text-align:left}#tip{font-size:14px}}
 @media(orientation:landscape){#tip{max-width:none;white-space:nowrap}}
+
+/* розмір значків: --u обирає гравець */
+:root{--u:1;--u1:1}#lt,#ct,#cars,#skills{zoom:var(--u)}#bpause{zoom:var(--u1)}#kms{font-size:calc(13px * var(--u1) / var(--u))}
+#skills{left:calc(var(--l) / var(--u));top:calc(18px / var(--u) + 48px)}#tip{top:calc(18px + 48px * var(--u1))}#horn{width:calc(104px * var(--u));height:calc(104px * var(--u));font-size:calc(16px * var(--u1))}
+#bdev{right:var(--r);top:calc(18px + 48px * var(--u1));min-height:40px;padding:0 12px;background:#4b2a63;color:#fff;font-size:14px}
+.dv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dv button{padding:0 10px;font-size:15px}.dv .sw{display:flex;align-items:center;justify-content:space-between}
+#fd input{width:100%;background:#fff;border:2px solid #d9c7a8;text-align:center;font-size:18px;margin:6px 0 4px;user-select:text;-webkit-user-select:text}#ed{min-height:22px;color:#b3261e;margin:0 0 8px!important}
+.sc{display:grid;gap:8px;align-content:start}
+@media(orientation:landscape){#box:has(.set){width:min(100%,780px)}.set{grid-template-columns:1.75fr 1fr;gap:16px!important}.set .sws{grid-template-columns:1fr;align-content:start}.sl{min-height:44px}.sg button{min-height:44px;padding:0 4px}.sl{grid-template-columns:118px 1fr 34px}.sg span{width:118px}}
+@media(max-width:620px) and (orientation:portrait){#skills{top:calc(24px / var(--u) + 122px)}#tip{top:calc(24px + 88px * var(--u1))}#bdev{top:calc(24px + 122px * var(--u1))}.dv{grid-template-columns:1fr 1fr}.uil #rt{display:contents}.uil #bpause{grid-row:1;grid-column:2}.uil #cars{grid-row:3;grid-column:1/3;justify-self:center;margin-top:-6px}.uil #skills{top:calc(38px / var(--u) + 172px)}.uil #tip{top:calc(38px + 138px * var(--u1))}.uil #bdev{top:calc(38px + 172px * var(--u1))}}
+@media(max-width:700px){#hud:not([hidden])~#toast{bottom:150px}}
+@media(orientation:portrait){.sg button{padding:0 2px;font-size:14px}.uil #skills{top:calc(38px / var(--u) + 170px)!important}}

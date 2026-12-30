@@ -12,7 +12,7 @@ function newRun() {
   if (g && g.ghost) { g.look = null; ghost(); }
   if (g) { g.fx.forEach(f => W.s.remove(f.m)); g.beams.forEach(b => W.s.remove(b.m)); g.zs.forEach(z => W.s.remove(z.m.g)); g.cars.concat(g.lost).forEach(c => W.s.remove(c.g)); g.shots.forEach(b => W.s.remove(b.m)); }
   g = { x: LOCO - 4.4, z: 0, hp: BAL.hearts, max: BAL.hearts, inv: 0, face: 0, cd: 0, heat: 85, dist: 0, leg: 0, st: 0, kills: 0, up: {}, cars: [], lost: [], zs: [], shots: [], t: 0, sp: 1, spT: 1.5, horn: 0, phase: 'ride', pt: 0, over: 0, work: '', shake: 0, bossDone: 0 }; W.b = 0;
-  g.scrap = BAL.start + 8 * wk('scrap'); g.risk = 0; g.beams = []; g.fx = []; addCar('pass'); refit(); W.plat.visible = true; W.plat.position.x = PLAT; W.near = 0; g.sp = 0; g.arr = 1; g.mult = 1; g.score = 0;
+  g.scrap = DEV ? 9999 : BAL.start + 8 * wk('scrap'); g.risk = 0; g.beams = []; g.fx = []; addCar('pass'); refit(); W.plat.visible = true; W.plat.position.x = PLAT; W.near = 0; g.sp = 0; g.arr = 1; g.mult = 1; g.score = 0;
 }
 function addCar(type) {
   const i = g.cars.length, m = makeCar(i, type), w = WAGONS[type], hp = Math.round(w.hp * (LK().hp || 1) * (1 + .05 * wk('hull'))), c = { g: m, type, hp, mx: hp, slots: Array(w.slots).fill(null), sm: 0, burn: 0, x: carX(i), id: g.cid = (g.cid || 0) + 1 }; m.position.x = c.x; c.pad = pad(m, '#7fe3ff'); if (type === 'coal') { c.coal = pad(m, '#ffb02e'); c.coal.position.x = 1.75; } { const f = new Batch(); for (let q = 0; q < 9; q++) { const X = -2.5 + q * .62, k = .7 + (q * .618 % 1) * .7; f.add(G.cone, '#ff6a25', [X, .7 * k, Math.sin(q * 5) * .8], [.42 * k, 1.5 * k, .42 * k]).add(G.cone, '#ffd45a', [X, .45 * k, Math.sin(q * 5) * .8 + .2], [.25 * k, .95 * k, .25 * k]); } c.fl = f.build(GLOW, m); c.fl.position.y = ROOF; c.fl.visible = false; } W.s.add(m); g.cars.push(c); return c;
@@ -72,6 +72,7 @@ function loseCar(c) {
 }
 function lose(why, net2) { if (g.over || (guest() && !net2)) return; g.over = .01; g.why = why; const m = Math.round(g.score); g.duo = net.on; const bk = g.duo ? 'best2' : 'best'; g.rec = m > (S[bk] || 0); g.nuts = nutsFor(m); S.nuts += g.nuts; S[bk] = Math.max(S[bk] || 0, m); if (!g.duo) S.runs = [...S.runs, m].sort((a, b) => b - a).slice(0, 5); save(); tune([330, 262, 196]); setTimeout(() => overUI(why, m), 1300); }
 function step(dt) {
+  if (DV.god) { g.hp = g.max; g.heat = Math.max(g.heat, 50); g.cars.forEach(c => { c.hp = c.mx; c.burn = 0; }); }
   g.t += dt; const ride = g.phase === 'ride' && !g.over, cold = g.heat <= 0;
   /* хід потяга */
   const pd = W.plat.position.x - PLAT; if (g.phase === 'stop') g.sp = g.arr ? 0 : pd > .12 ? Math.max(.03, g.v0 * Math.sqrt(clamp(pd / BRAKE, 0, 1))) : (g.arr = 1, g.pt = 0, burst(W.s, V(LOCO + 1, .6, 1.2), '#e8e2f0', 14, 3), 0);
@@ -119,7 +120,7 @@ function stepZ(z, dt) {
   if (!alive(z)) return; m.g.position.copy(p); m.g.rotation.y = face; m.g.rotation.z = z.st === 'thrown' ? g.t * 9 : 0; const w = Math.sin(g.t * 13 + z.ph) * run; m.legs[0].rotation.x = w * .9; m.legs[1].rotation.x = -w * .9; m.arm.rotation.x = z.st === 'cling' ? Math.sin(g.t * 11 + z.ph) * .5 : Math.sin(g.t * 6 + z.ph) * .15; if (z.st === 'run' || z.st === 'roof') m.g.position.y += Math.abs(w) * .1; m.g.scale.setScalar(k * (z.hit > 0 ? 1.14 : 1));
 }
 function redFlash() { $('red').classList.remove('on'); void $('red').offsetWidth; $('red').classList.add('on'); }
-function hit(w = g) { if (w.inv > 0 || g.over || g.phase !== 'ride' || guest()) return; g.hp--; w.inv = 1.5; if (w === g) buzz(60); g.shake = .3; if (w === g) redFlash(); beep(180, .3, 'sawtooth', .12, 70); burst(W.s, V(w.x, ROOF + 1, w.z), '#fff8ec', 8, 3); if (g.hp <= 0) lose(net.on ? 'Команду здолали' : 'Героя здолали'); }
+function hit(w = g) { if (DV.god || w.inv > 0 || g.over || g.phase !== 'ride' || guest()) return; g.hp--; w.inv = 1.5; if (w === g) buzz(60); g.shake = .3; if (w === g) redFlash(); beep(180, .3, 'sawtooth', .12, 70); burst(W.s, V(w.x, ROOF + 1, w.z), '#fff8ec', 8, 3); if (g.hp <= 0) lose(net.on ? 'Команду здолали' : 'Героя здолали'); }
 function arrive() { g.phase = 'stop'; g.pt = 0; g.asked = 0; g.arr = 0; g.v0 = Math.max(.35, g.sp); W.near = 0; beep(900, 1.4, 'triangle', .03, 260); g.leg = 0; g.st++; g.bossDone = 0; g.pay = 15 + g.st * 5; g.scrap += g.pay; g.dist = g.st * BAL.station; g.hp = Math.min(g.max, g.hp + 1); g.cars.forEach(c => c.hp = Math.min(c.mx, c.hp + 20)); g.cars.forEach(c => { if (c.burn) { c.burn = 0; c.hp = Math.max(c.hp, c.mx * .2); } }); tune([523, 659, 784]); }
 const nextMult = () => g.risk ? Math.min(BAL.multMax, g.mult + BAL.multStep) : BAL.mult;
 function depart(risk) { g.look = null; ghost(); g.mult = risk ? nextMult() : 1; g.risk = risk; g.build = 0; g.sel = null; g.phase = 'ride'; g.heat = Math.max(g.heat, 60); g.spT = 2.5; W.b = g.st % BIOMES.length; beep(330, .5, 'sawtooth', .1, 300); $('danger').classList.toggle('on', !!risk); toast(BIOMES[W.b].n + (risk ? `: очки x${String(g.mult).replace('.', ',')}` : '')); }

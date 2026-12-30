@@ -80,11 +80,22 @@ const SAVE = 'last-wagon-v3'; let S = { best: 0, runs: [], snd: 1, nuts: -1, loc
 try { S = { ...S, ...JSON.parse(localStorage.getItem(SAVE) || '{}') }; } catch (e) {}
 if (S.nuts < 0) S.nuts = Math.floor(S.best / 80);      // за рекорд, поставлений до появи депо
 if (!LOCOS[S.loco]) S.loco = 'old'; if (!HEROES[S.hero]) S.hero = 'driver';
-const SET0 = { mus: .5, sfx: .8, vib: 1, shake: 1, left: 0, gfx: 'auto' }; { const old = S.set; S.set = { ...SET0, ...(old || {}) }; if (!old && S.snd === 0) S.set.mus = S.set.sfx = 0; ['mus', 'sfx'].forEach(k => S.set[k] = Math.min(1, Math.max(0, +S.set[k] || 0))); }
+const SET0 = { mus: .5, sfx: .8, vib: 1, shake: 1, left: 0, gfx: 'auto', ui: 'm' }; { const old = S.set; S.set = { ...SET0, ...(old || {}) }; if (!old && S.snd === 0) S.set.mus = S.set.sfx = 0; ['mus', 'sfx'].forEach(k => S.set[k] = Math.min(1, Math.max(0, +S.set[k] || 0))); }
 const buzz = p => { if (S.set.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+if (!['s', 'm', 'l'].includes(S.set.ui)) S.set.ui = 'm';
 const TRY = { loco: '', hero: '', ws: '', part: '' };   // що зараз лише роздивляємось, без покупки
 let RUN = null;       // у чужому потязі діє паровоз і майстерня друга
 const nutsFor = m => Math.max(5, Math.floor(m / 80)), wk = k => (RUN ? RUN.ws : S.ws)[k] || 0, LK = () => LOCOS[RUN ? RUN.loco : TRY.loco || S.loco], HK = () => HEROES[TRY.hero || S.hero], hasPart = k => !PARTS[k] || S.own.includes(k) || (net.on && net.parts.includes(k));
-const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+/* ===== РЕЖИМ РОЗРОБНИКА: окреме збереження, де все відкрито. Рекорди й гайки гравця не змінюються ===== */
+let DEV = false, MAIN = null; const DV = { god: 0 };
+const save = () => { if (!DEV) return put(SAVE, S); S.nuts = 99999; put(SAVE + '-dev', { loco: S.loco, hero: S.hero, ws: S.ws }); put(SAVE, MAIN); };
+const devKey = s => { s = s.toLowerCase().replace(/[^a-z0-9]/g, ''); let h = 5381; for (let i = 0; i < 30000; i++) for (let j = 0; j < s.length; j++) h = (Math.imul(h, 33) ^ s.charCodeAt(j) ^ (i & 255)) >>> 0; return h === 784771845; };
+function devSet(on) {
+  if (on === DEV) return; DV.god = 0; if (!on) { DEV = false; S = MAIN; MAIN = null; S.dev = 0; return save(); }
+  let d = {}; try { d = JSON.parse(localStorage.getItem(SAVE + '-dev') || '{}') || {}; } catch (e) {} MAIN = S; MAIN.dev = 1; DEV = true;
+  S = { best: 0, runs: [], nuts: 99999, own: [...Object.keys(LOCOS), ...Object.keys(HEROES), ...Object.keys(PARTS)], loco: LOCOS[d.loco] ? d.loco : MAIN.loco, hero: HEROES[d.hero] ? d.hero : MAIN.hero, ws: d.ws || {}, set: MAIN.set }; save();
+}
 let ac; function beep(f, d = .12, type = 'sine', v = .12, to) { if (!S.set.sfx || !audio()) return; try { const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + d); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.001, n + d); o.connect(g).connect(mus.sfx); o.start(); o.stop(n + d); } catch (e) {} }
 const tune = a => a.forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle', .14), i * 110));
+if (S.dev) devSet(true);
