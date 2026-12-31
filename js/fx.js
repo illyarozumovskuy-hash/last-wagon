@@ -20,13 +20,13 @@ function flash(p, c, k = .3) { const m = new T.Mesh(planeG, glowM[c] = glowM[c] 
 /* ---- вогонь: м'які клуби, що ростуть і темнішають до диму; усі за один виклик ---- */
 const FIRE = { max: 560, a: [], m: null, o: new T.Object3D(), c: new T.Color() }, RAMPS = [['#ffe9a8', '#ffc04a', '#f58426', '#b8442a', '#4a3a40'], ['#e4f6ff', '#9ad8f5', '#4f9fe0', '#3a5fb0', '#3c3a50']].map(r => r.map(c => COL(c)));
 function fpuff(x, y, z, vx, vy, vz, l, s, r = 0) { if (FIRE.a.length < FIRE.max) FIRE.a.push({ x, y, z, vx, vy, vz, l, t: 0, s, r, q: Math.random() * 6 }); }
-function jet(p, to, r, dt, wide = 1) {   // струмінь дугою від дула p до точки to: спершу рівно, далі падає за край даху
-  let n = (jet.k || 0) + dt * 170; jet.k = n % 1; for (n |= 0; n-- > 0;) { const w = .2 * wide; if (FIRE.a.length < FIRE.max) FIRE.a.push({ x: p.x, y: p.y, z: p.z, p, to: V(to.x + rnd(-w, w) * 1.6, to.y + rnd(-w, w), to.z + rnd(-w, w)), l: rnd(.36, .5), t: rnd(0, dt), s: rnd(.34, .56) * wide, r, q: Math.random() * 6 }); }
+function jet(p, to, r, dt, wide = 1, mid = null, lf = 1) {   // струмінь дугою від дула p до точки to: спершу рівно, далі падає за край даху
+  let n = (jet.k || 0) + dt * 170; jet.k = n % 1; for (n |= 0; n-- > 0;) { const w = .2 * wide; if (FIRE.a.length < FIRE.max) FIRE.a.push({ x: p.x, y: p.y, z: p.z, p, mid, to: V(to.x + rnd(-w, w) * 1.6, to.y + rnd(-w, w), to.z + rnd(-w, w)), l: rnd(.36, .5) * lf, t: rnd(0, dt), s: rnd(.34, .56) * wide, r, q: Math.random() * 6 }); }
 }
 function stepFire(dt) {
   if (g) g.zs.forEach(z => { if (z.fire > 0 && alive(z)) { z.fire -= dt; if (Math.random() < dt * 26) { const q = ZOMBIES[z.t].k; fpuff(z.p.x + rnd(-.35, .35) * q, z.p.y + rnd(.3, 1.6) * q, z.p.z + rnd(.1, .5) * q, -1.5, rnd(1.8, 3.2), 0, .45, rnd(.26, .42) * q, z.fr || 0); } } });
   const M = FIRE.m, o = FIRE.o; FIRE.a = FIRE.a.filter(f => (f.t += dt) < f.l); FIRE.a.forEach((f, i) => {
-    const k = f.t / f.l; if (f.to) { const h = 1 - (1 - k) ** 1.7; f.x = lerp(f.p.x, f.to.x, h); f.z = lerp(f.p.z, f.to.z, h); f.y = f.p.y + (f.to.y - f.p.y) * k ** 2.6 + .3 * Math.sin(k * Math.PI); } else { f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vy += 2.4 * dt; } o.position.set(f.x, f.y, f.z); o.quaternion.copy(cam.quaternion); o.scale.setScalar(Math.max(.01, f.s * (k < .55 ? .42 + 1.05 * k : 1 - (k - .55) * 1.7))); o.updateMatrix(); M.setMatrixAt(i, o.matrix);
+    const k = f.t / f.l; if (f.to) { const h = 1 - (1 - k) ** 1.7; if (f.mid) { const i = 1 - h; f.x = i * i * f.p.x + 2 * i * h * f.mid.x + h * h * f.to.x; f.z = i * i * f.p.z + 2 * i * h * f.mid.z + h * h * f.to.z; } else { f.x = lerp(f.p.x, f.to.x, h); f.z = lerp(f.p.z, f.to.z, h); } f.y = f.p.y + (f.to.y - f.p.y) * k ** 2.6 + .3 * Math.sin(k * Math.PI); } else { f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vy += 2.4 * dt; } o.position.set(f.x, f.y, f.z); o.quaternion.copy(cam.quaternion); o.scale.setScalar(Math.max(.01, f.s * (k < .55 ? .42 + 1.05 * k : 1 - (k - .55) * 1.7))); o.updateMatrix(); M.setMatrixAt(i, o.matrix);
     const R = RAMPS[f.r], q = k * 4, j = Math.min(3, q | 0); M.setColorAt(i, FIRE.c.copy(R[j]).lerp(R[j + 1], q - j));
   }); M.count = FIRE.a.length; M.visible = M.count > 0; M.instanceMatrix.needsUpdate = true; M.instanceColor.needsUpdate = true;
 }
@@ -56,15 +56,15 @@ function stepRange() {
   let d = null, x = 0; if (g.build) { const q = g.sel && g.cars[g.sel[0]], s = q && q.slots[g.sel[1]]; if (s) d = [s.t, s.l]; else if (g.look && g.look.d && q) d = [g.look.d, 1]; if (d) x = q.x + slotX(g.sel[1]); } else if (mode === 'depo' && TRY.part) { d = [TRY.part, 1]; x = g.cars[0].x + slotX(0); }
   const D = d && DEVICES[d[0]]; rangeRing('dev', !!D && D.range > 1, x, D ? D.range + (d[1] - 1) * .5 : 1, '#7fe3ff', .75);
 }
-/* ---- паровоз «Дракон»: голова крутиться за зомбі й дихає вогнем ---- */
-const DRG = { x: 1.45, y: 4.3, i: 0, sw: 0, a: 1.2, br: 0 };
+/* ---- паровоз «Дракон»: голова на носі повертається до зомбі, а вогонь загинається вздовж потяга ---- */
+const DRG = { x: 1.45, hx: 4.05, hy: 2.28, max: 1.15, i: 0, sw: 0, a: Math.PI / 2, br: 0 };
 function stepDragon(dt, run) {
   const H = loco.userData.dh, demo = mode === 'depo' && tab === 'loco', R = LOCOS.dragon.range, X = LOCO + DRG.x; if (!H) { rangeRing('drg', 0); return; }
   const n = run ? g.zs.filter(aimed).map(z => [z, Math.hypot(z.p.x - X, z.p.z)]).filter(q => q[1] < R).sort((a, b) => a[1] - b[1]) : []; if ((DRG.sw -= dt) < 0) { DRG.sw = .55; DRG.i++; }
-  let to = null; if (n.length) { const z = n[DRG.i % Math.min(3, n.length)][0]; to = V(z.p.x, z.p.y + .8, z.p.z); } else if (demo && g.t % 2.6 < 1.7) { const a = .5 + Math.sin(g.t * 1.2) * .8; to = V(X + Math.sin(a) * 6, .9, Math.cos(a) * 6); }
-  const want = to ? Math.atan2(to.x - X, to.z) : 1.2 + Math.sin(g.t * .7) * .4; let df = want - DRG.a; df = Math.atan2(Math.sin(df), Math.cos(df)); DRG.a += df * Math.min(1, dt * 9); DRG.br = lerp(DRG.br, to ? 1 : 0, Math.min(1, dt * 10));
-  H.rotation.y = DRG.a; H.position.y = DRG.y + Math.sin(g.t * 3) * .05; H.jaw.rotation.x = .08 + DRG.br * .5;
-  if (to && Math.abs(df) < .6) { const s = Math.sin(DRG.a), c = Math.cos(DRG.a), l = Math.max(2.5, Math.hypot(to.x - X, to.z) + .5); jet(V(X + s * 1.05, H.position.y - .2, c * 1.05), V(X + s * l, to.y, c * l), 0, dt, 1.25); if ((DRG.w = (DRG.w || 0) - dt) < 0) { DRG.w = .2; beep(rnd(55, 75), .28, 'sawtooth', .022, 40); } }
+  let to = null; if (n.length) { const z = n[DRG.i % Math.min(3, n.length)][0]; to = V(z.p.x, z.p.y + .8, z.p.z); } else if (demo && g.t % 2.6 < 1.7) { const a = .5 + Math.sin(g.t * 1.2) * .8; to = V(X + 1 + Math.sin(a - .6) * 7, .9, Math.cos(a - .6) * 7); }
+  const HX = LOCO + DRG.hx, F = Math.PI / 2; let want = F + Math.sin(g.t * .7) * .12; if (to) { const d = Math.atan2(to.x - HX, to.z) - F; want = F + clamp(Math.atan2(Math.sin(d), Math.cos(d)), -DRG.max, DRG.max); } const df = want - DRG.a; DRG.a += df * Math.min(1, dt * 8); DRG.br = lerp(DRG.br, to ? 1 : 0, Math.min(1, dt * 10));
+  H.rotation.y = DRG.a; H.position.y = DRG.hy + Math.sin(g.t * 3) * .025; H.jaw.rotation.z = -.06 - DRG.br * .42;
+  if (to && Math.abs(df) < .35) { const s = Math.sin(DRG.a), c = Math.cos(DRG.a), p = V(HX + s * 1.95, H.position.y - .3, c * 1.95), l = Math.hypot(to.x - p.x, to.z - p.z), k = Math.min(3.2, l * .5); jet(p, to, 0, dt, 1.2, V(p.x + s * k, 0, p.z + c * k), 1 + clamp((l - 4) * .06, 0, .7)); if ((DRG.w = (DRG.w || 0) - dt) < 0) { DRG.w = .2; beep(rnd(55, 75), .28, 'sawtooth', .022, 40); } }
   if (n.length && (g.df = (g.df || 0) - dt) < 0) { g.df = .3; n.forEach(([z]) => { z.fire = .8; z.fr = 0; hurtZ(z, .75 * 1.12 ** g.st, 0); }); }
   rangeRing('drg', run || demo || g.phase === 'stop', X, R, '#ff9a3d', demo ? .75 : n.length ? .5 : .26);
 }

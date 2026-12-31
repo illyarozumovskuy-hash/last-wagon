@@ -58,6 +58,32 @@ function axles(g, xs, r, c) {
   g.userData.wh = (g.userData.wh || []).concat(xs.map(x => { const m = new T.Mesh(q, MAT); m.castShadow = m.receiveShadow = true; m.position.set(x, r + .33, 0); m.userData.r = r; g.add(m); return m; }));
 }
 function spin(g, d) { const w = g.userData; w.wh.forEach(m => m.rotation.z -= d / m.userData.r); if (w.rod) { const a = w.wh[0].rotation.z, k = .22; w.rod.forEach((m, i) => m.position.set(Math.cos(a + i * 1.57) * k, Math.sin(a + i * 1.57) * k, 0)); } }
+/* ---- «Дракон»: ніс паровоза це голова; профіль у площині x (уперед), y (угору) ---- */
+function slab(pts, w, wide) {   // силует завтовшки w; wide(x) звужує його вздовж
+  const s = new T.Shape(); pts.forEach((p, i) => s[i ? 'lineTo' : 'moveTo'](...p)); const bv = Math.min(.09, w * .3), q = new T.ExtrudeGeometry(s, { depth: w - bv * 2, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * .7, bevelSegments: 1, steps: 1 }); q.translate(0, 0, -(w - bv * 2) / 2);
+  if (wide) { const a = q.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, a.getZ(i) * wide(a.getX(i), a.getY(i))); q.computeVertexNormals(); } return q;
+}
+function dragonLoco(b, g) {
+  const R = '#8c2a3a', D = '#5a1a2e', K = '#2b1730', O = '#f0953a', B = '#e9d9b8', V0 = [0, 0, 0], h = new T.Group(), t = new T.Group(), jw = new T.Group();
+  /* комір із пластин, що переходить у котел */
+  [[3.45, .98, K], [3.62, .94, O], [3.78, .88, R], [3.96, .8, D]].forEach(([x, r, c]) => b.add(G.cyl, c, [x, 2.16, 0], [r, .17, r], [0, 0, Math.PI / 2]));
+  /* гребінь уздовж котла й даху */
+  const fin = slab([[-.42, 0], [.34, 0], [-.36, .72]], .13);[[2.35, 2.93, .95], [1.95, 2.94, .85], [.95, 2.94, .85], [-.35, 3.52, .72], [-.8, 3.55, .62], [-1.25, 3.5, .5]].forEach(([x, y, k], i) => b.add(fin, i % 2 ? O : D, [x, y, 0], k));
+  /* складені крила: пальці й перетинка */
+  const web = slab([[1.5, .1], [.75, 1.0], [-.9, 1.62], [-.55, 1.02], [-1.55, 1.02], [-.95, .55], [-1.75, .38], [-.7, .08], [.6, -.12]], .07);[-1, 1].forEach(z => { b.add(web, '#c9552c', [1.3, 1.66, z * 1.17], .84, [z * -.06, 0, 0]);[[[1.5, .1], [.75, 1.0]], [[.75, 1.0], [-.9, 1.62]], [[.75, 1.0], [-1.55, 1.02]], [[.75, 1.0], [-1.75, .38]]].forEach(([p, q], n) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); b.add(G.cyl, n ? D : K, [1.3 + (p[0] + q[0]) / 2 * .84, 1.66 + (p[1] + q[1]) / 2 * .84, z * (1.23 - (p[1] + q[1]) * .025)], [n ? .045 : .075, l * .84, n ? .045 : .075], [0, 0, Math.atan2(q[1] - p[1], q[0] - p[0]) - Math.PI / 2]); }); b.add(G.sph, K, [1.3 + .75 * .84, 1.66 + .84, z * 1.19], .11).add(G.cone, B, [1.3 + .82 * .84, 1.66 + 1.02, z * 1.19], [.06, .28, .06], [0, 0, -.3]); });
+  /* череп */
+  const nar = x => x > .55 ? Math.max(.5, 1 - (x - .55) * .36) : x < 0 ? 1 + x * .2 : 1, q = new Batch();
+  q.add(slab([[-.42, -.42], [-.5, .42], [-.12, .74], [.42, .74], [.74, .44], [1.3, .3], [1.62, .42], [1.92, .26], [2.02, -.04], [1.9, -.26], [1.72, -.1], [1.15, -.1], [.6, -.2], [.2, -.42]], 1.22, nar), R, V0, 1)
+    .add(slab([[.62, .56], [1.28, .36], [1.62, .49], [1.5, .3], [.7, .36]], .3), O, V0, 1).add(slab([[-.3, .72], [.4, .78], [.7, .5], [.1, .6]], .46), D, V0, 1);
+  [-1, 1].forEach(z => {
+    q.add(slab([[.02, .5], [.5, .66], [.98, .32], [.52, .42]], .2), O, [0, 0, z * .56], 1).as('glow').add(slab([[.3, .36], [.6, .43], [.8, .28], [.48, .22]], .1), '#ffe14d', [0, 0, z * .59], 1).add(G.box, K, [.56, .33, z * .645], [.055, .19, .03], [0, 0, -.2]).as('metal');   // насуплена брова й око
+    let p = [-.08, .62]; [[2.3, .42, .16], [2.42, .4, .13], [2.3, .38, .1], [2.02, .46, .082]].forEach(([a, l, r], i) => { q.add(i < 3 ? G.cyl : G.cone, i % 2 ? '#d6c199' : B, [p[0] + Math.cos(a) * l / 2, p[1] + Math.sin(a) * l / 2, z * (.4 + i * .09)], [r, l * 1.12, r], [z * .16, 0, a - Math.PI / 2]); p = [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l]; });   // роги назад і вгору
+    [[-.42, .2, 2.95, .62], [-.42, -.08, 3.2, .54], [-.32, -.32, 3.45, .44]].forEach(([x, y, a, l], i) => q.add(G.cone, i % 2 ? O : D, [x + Math.cos(a) * l * .3, y + Math.sin(a) * l * .3, z * .6], [.13, l, .06], [0, z * .35, a - Math.PI / 2]));   // шпичаки на щоках
+    [.62, .9, 1.18, 1.46, 1.74].forEach((x, i) => q.add(G.cone, '#fff3dc', [x, i > 3 ? -.32 : -.2, z * (.5 * nar(x))], [.06, i > 3 ? .32 : .2, .06], [Math.PI, 0, 0])); q.as('glow').add(G.sph, '#ff9a3d', [1.86, .2, z * .17], [.07, .06, .05]).as('metal');
+  }); q.as('glow').add(G.box, '#ff8a2b', [.62, -.24, 0], [.95, .1, .62]).as('metal').build(MAT, t);
+  const jq = new Batch().add(slab([[-.1, -.02], [.5, .02], [1.1, .06], [1.68, .02], [1.8, -.12], [1.45, -.3], [.65, -.38], [-.02, -.3]], 1.02, x => nar(x + .1)), D, V0, 1).add(G.box, '#c2453c', [.75, .06, 0], [1, .05, .42]);[-1, 1].forEach(z => { [.72, 1, 1.3, 1.6].forEach((x, i) => jq.add(G.cone, '#fff3dc', [x, .14 + (i > 2 ? .05 : 0), z * (.42 * nar(x))], [.05, i > 2 ? .28 : .18, .05])); jq.add(G.cone, O, [.1, -.3, z * .3], [.09, .4, .09], [0, 0, 2.3]); }); jq.add(G.cone, O, [1.5, -.38, 0], [.09, .34, .09], [0, 0, 2.7]).build(MAT, jw);
+  jw.position.set(.12, -.3, 0); t.add(jw); t.rotation.y = -Math.PI / 2; t.scale.setScalar(1.12); h.add(t); h.jaw = jw; h.position.set(4.05, 2.28, 0); h.rotation.y = Math.PI / 2; g.add(h); g.userData.dh = h;
+}
 function makeLoco(kind) {
   const [A, B2, C2] = LOCOS[kind].c, g = new T.Group(), b = new Batch(), pi = Math.PI / 2, dk = '#3a1f3d', L = COL(A).multiplyScalar(1.25);
   axles(g, [.35, 1.55, 2.75], .56, B2); axles(g, [-2.9, -1.8], .42, B2);
@@ -74,12 +100,8 @@ function makeLoco(kind) {
   b.as('stone'); for (let i = 0; i < 18; i++) b.add(G.ico, i % 3 ? '#2b2036' : '#4a3a5a', [-1.8 + (i % 3) * .2, ROOF + .1 + (i % 4) * .05, (i / 17 - .5) * 1.95], [.25, .22, .25], [i, i, 0]); b.as('metal');
   if (kind === 'bull') { b.add(G.box, '#8b9aa6', [3.9, 1, 0], [.35, 1.3, 2.5], [0, 0, -.25]);[-1, 1].forEach(z => b.add(G.box, '#55636f', [1.6, 1.7, z * .98], [3.2, .7, .12]).add(G.cone, '#fff8ec', [4.2, 1.5, z * .8], [.16, .7, .16], [0, 0, -1.3])); }
   if (kind === 'arrow') { b.add(G.cone, B2, [4.4, 1.9, 0], [.95, 2, .95], [0, 0, -Math.PI / 2]);[-1, 1].forEach(z => b.add(G.box, C2, [1.4, 1.95, z * .95], [4.2, .16, .08]).add(G.cone, C2, [-.9, 3.6, z * .7], [.12, 1.1, .5], [0, 0, .9])); }
-  if (kind === 'dragon') {   // шия на котлі; голова окремо, дивиться в +z і крутиться
-    for (let q = 0; q < 4; q++) b.add(G.sph, q % 2 ? L : A, [1.45 - q * .03, 3.2 + q * .28, 0], [.42 - q * .035, .26, .42 - q * .035]); for (let q = 0; q < 6; q++) b.add(G.cone, C2, [2.5 - q * .75 - (q > 1 ? .35 : 0), 3.05 + (q > 2 ? .5 : 0), 0], [.18, .55, .1], [0, 0, .4]);
-    const h = new T.Group(), jw = new T.Group(), q = new Batch().add(G.sph, A, [0, .02, 0], [.52, .42, .58]).add(G.sph, A, [0, -.03, .58], [.36, .22, .5]).add(G.sph, L, [0, .16, .5], [.2, .1, .42]);[-1, 1].forEach(x => { q.add(G.cone, C2, [x * .3, .5, -.32], [.12, .75, .12], [-.75, 0, -x * .25]).add(G.sph, A, [x * .3, .26, .2], [.17, .15, .2]).add(G.sph, '#ffe14d', [x * .36, .27, .28], [.1, .13, .13]).add(G.box, '#2b1730', [x * .43, .27, .32], [.05, .19, .05]).add(G.lo, '#2b1730', [x * .13, .1, 1], .06).add(G.cone, A, [x * .5, .02, -.25], [.1, .5, .3], [0, 0, -x * 1.2]); for (let i = 0; i < 3; i++) q.add(G.cone, '#fff8ec', [x * (.26 - i * .04), -.24, .5 + i * .2], [.05, .18, .05], [Math.PI, 0, 0]); }); for (let i = 0; i < 3; i++) q.add(G.cone, C2, [0, .42 - i * .1, -.1 - i * .25], [.1, .32, .2], [-.5, 0, 0]); q.build(MAT, h);
-    new Batch().add(G.sph, L, [0, -.08, .42], [.3, .12, .46]).add(G.sph, '#c2453c', [0, -.01, .42], [.2, .06, .36]).add(G.cone, '#fff8ec', [-.17, .08, .68], [.045, .15, .045]).add(G.cone, '#fff8ec', [.17, .08, .68], [.045, .15, .045]).build(MAT, jw); jw.position.set(0, -.2, .12); h.add(jw); h.jaw = jw; h.position.set(1.45, 4.3, 0); h.rotation.y = 1.2; g.add(h); g.userData.dh = h;
-  }
-  b.build(MAT, g); W.lamp = new T.Mesh(new T.ConeGeometry(2.6, 13, 18, 1, true), new T.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: .16, depthWrite: false, side: T.DoubleSide })); W.lamp.rotation.z = Math.PI / 2; W.lamp.position.set(10.3, 2.4, 0); g.add(W.lamp); W.fire = one(G.sph, '#ff8a2b', [-1.52, 1.62, 1.1], [.3, .3, .12], undefined, g, GLOW); return g;
+  if (kind === 'dragon') dragonLoco(b, g);
+  b.build(MAT, g); W.lamp = new T.Mesh(new T.ConeGeometry(2.6, 13, 18, 1, true), new T.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: .16, depthWrite: false, side: T.DoubleSide })); W.lamp.rotation.z = Math.PI / 2; W.lamp.position.set(kind === 'dragon' ? 12.7 : 10.3, 2.4, 0); g.add(W.lamp); W.fire = one(G.sph, '#ff8a2b', [-1.52, 1.62, 1.1], [.3, .3, .12], undefined, g, GLOW); return g;
 }
 function makeCar(i, type) {
   const g = new T.Group(), b = new Batch(), pi = Math.PI / 2, c = type === 'armor' ? '#6f7f8c' : type === 'coal' ? '#6a4a40' : CARC[i % 5], D = COL(c).multiplyScalar(.72), H = COL(c).multiplyScalar(1.22), cream = '#ffe9c4', dk = '#3a1f3d'; axles(g, [-2.25, -1.25, 1.25, 2.25], .42, '#8f5a4a');
