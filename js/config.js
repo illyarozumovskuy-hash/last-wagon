@@ -3,7 +3,7 @@ const BAL = {
   hearts: 5, walk: 7.2, range: 9, dmg: 1, rate: 3.4,       // герой
   heatDrain: 2.5, heatAdd: 24, repair: 13,                 // топка й ремонт
   station: 1000, meters: 25,                               // метрів між станціями, метрів за секунду на повному ходу
-  maxWagons: 6, duoMany: 1.5, duoHp: 1.2, start: 45, horn: 18, burn: 8, saveAt: .35,        // скільки секунд горить зламаний вагон і до якого рівня його треба полагодити
+  maxWagons: 6, duoMany: 1.5, duoHp: 1.32, start: 45, horn: 18, burn: 8, saveAt: .35,        // скільки секунд горить зламаний вагон і до якого рівня його треба полагодити
   riskMany: 1.4, riskHp: 1.25, riskPay: 1.15, mult: 1.5, multStep: .25, multMax: 3,                               // множник очок: небезпечна колія x1.5, далі +0.25 за кожну поспіль
   fare: 9, farePts: 55, hire: 45, helpHp: 3, helpDmg: .5, helpUp: 1.13, helpRate: 1.6, helpBoost: 1.3, helpFix: 5, helpCoal: 12,   // пасажири й помічники
   spawn: .42, spawnUp: .15, hp: 2.6, hpUp: .7, hpPow: 1.15, bitePow: 1.07,             // зомбі: скільки за секунду та наскільки живучі
@@ -89,6 +89,11 @@ const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() *
 const SAVE = 'last-wagon-v3'; let S = { best: 0, runs: [], snd: 1, nuts: -1, loco: 'old', hero: 'driver', own: ['old', 'driver'], ws: {} };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(SAVE) || '{}') }; } catch (e) {}
 if (S.nuts < 0) S.nuts = Math.floor(S.best / 80);      // за рекорд, поставлений до появи депо
+/* Рейтинг один на всіх: сам (можна з помічниками) чи вдвох. log: p очки, d удвох, h з помічником, st станція */
+const TOP = 10, okLog = l => (Array.isArray(l) ? l : []).filter(r => r && r.p > 0 && r.p < 1e9).map(r => ({ p: Math.round(r.p), d: r.d ? 1 : 0, h: r.h ? 1 : 0, st: r.st > 0 && r.st < 1e4 ? Math.round(r.st) : 0 })).sort((a, b) => b.p - a.p).slice(0, TOP);
+const logOld = o => { const l = okLog([...(o.log || (o.runs || []).map(p => ({ p }))), ...(o.best2 > 0 ? [{ p: o.best2, d: 1 }] : [])]); if (o.best > 0 && !l.some(r => r.p === o.best)) l.unshift({ p: o.best, d: 0, h: 0, st: 0 }); return okLog(l); };
+S.log = logOld(S); S.best = Math.max(S.best || 0, S.best2 || 0); delete S.best2;
+const addRun = r => { const old = S.best || 0; r = okLog([r])[0]; S.best = Math.max(old, r ? r.p : 0); if (!r) return { rec: false, at: 0 }; S.log = okLog([...(S.log || []), r]); return { rec: r.p > old, at: S.log.findIndex(q => q.p === r.p && q.d === r.d) + 1 }; };
 if (!LOCOS[S.loco]) S.loco = 'old'; if (!HEROES[S.hero]) S.hero = 'driver';
 const SET0 = { mus: .5, sfx: .8, vib: 1, shake: 1, left: 0, gfx: 'auto', ui: 'm' }; { const old = S.set; S.set = { ...SET0, ...(old || {}) }; if (!old && S.snd === 0) S.set.mus = S.set.sfx = 0; ['mus', 'sfx'].forEach(k => S.set[k] = Math.min(1, Math.max(0, +S.set[k] || 0))); }
 const buzz = p => { if (S.set.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
@@ -104,7 +109,7 @@ const devKey = s => { s = s.toLowerCase().replace(/[^a-z0-9]/g, ''); let h = 538
 function devSet(on) {
   if (on === DEV) return; DV.god = 0; if (!on) { DEV = false; S = MAIN; MAIN = null; S.dev = 0; return save(); }
   let d = {}; try { d = JSON.parse(localStorage.getItem(SAVE + '-dev') || '{}') || {}; } catch (e) {} MAIN = S; MAIN.dev = 1; DEV = true;
-  S = { best: 0, runs: [], nuts: 99999, own: [...Object.keys(LOCOS), ...Object.keys(HEROES), ...Object.keys(PARTS)], loco: LOCOS[d.loco] ? d.loco : MAIN.loco, hero: HEROES[d.hero] ? d.hero : MAIN.hero, ws: d.ws || {}, set: MAIN.set }; save();
+  S = { best: 0, runs: [], log: [], nuts: 99999, own: [...Object.keys(LOCOS), ...Object.keys(HEROES), ...Object.keys(PARTS)], loco: LOCOS[d.loco] ? d.loco : MAIN.loco, hero: HEROES[d.hero] ? d.hero : MAIN.hero, ws: d.ws || {}, set: MAIN.set }; save();
 }
 let ac; function beep(f, d = .12, type = 'sine', v = .12, to) { if (!S.set.sfx || !audio()) return; try { const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + d); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.001, n + d); o.connect(g).connect(mus.sfx); o.start(); o.stop(n + d); } catch (e) {} }
 const tune = a => a.forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle', .14), i * 110));
