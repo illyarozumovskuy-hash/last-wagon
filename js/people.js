@@ -38,7 +38,10 @@ function takeP(id) {
 }
 function hire(id) {
   const p = g.wait.find(q => q.id === id), pr = hirePrice(); if (!p || net.on || g.help.length >= maxHelp() || g.scrap < pr) return; g.scrap -= pr; g.wait = g.wait.filter(q => q !== p); drawWait();
-  const h = makeHero(FC[p.ci], ROLES[p.r].k), c = g.cars[g.cars.length - 1]; W.s.add(h.g); fitHero(h, { multi: 0, dmg: 0, rate: 0, chain: 0, fix: p.r === 'mech' ? 1 : 0, heart: 0, legs: 0 }); g.help.push({ ...p, h, sh: blob(W.s, .5), car: c.id, x: LOCO - 5, z: .5, hp: BAL.helpHp, inv: 0, cd: 0, at: 0, wt: 0, face: 0, busy: 0 }); ring(V(LOCO - 5, ROOF + .1, .5), '#7fe3ff', 2.6); burst(W.s, V(LOCO - 5, ROOF + 1, .5), ['#7fe3ff', '#fff8ec'], 20, 4); tune([523, 659, 784]);
+  putHelp(p); ring(V(LOCO - 5, ROOF + .1, .5), '#7fe3ff', 2.6); burst(W.s, V(LOCO - 5, ROOF + 1, .5), ['#7fe3ff', '#fff8ec'], 20, 4); tune([523, 659, 784]);
+}
+function putHelp(p) {
+  const h = makeHero(FC[p.ci], ROLES[p.r].k), c = g.cars[g.cars.length - 1]; W.s.add(h.g); fitHero(h, { multi: 0, dmg: 0, rate: 0, chain: 0, fix: p.r === 'mech' ? 1 : 0, heart: 0, legs: 0 }); g.help.push({ ...p, h, sh: blob(W.s, .5), car: g.cars.some(q => q.id === p.car) ? p.car : c.id, x: LOCO - 5, z: .5, hp: BAL.helpHp, inv: 0, cd: 0, at: 0, wt: 0, face: 0, busy: 0 });
 }
 const dropHelp = H => { W.s.remove(H.h.g, H.sh); };
 function clearPeople() { if (!g) return; g.help.forEach(dropHelp); g.help = []; g.ride = []; g.wait = []; if (W.folk) W.folk.clear(); }

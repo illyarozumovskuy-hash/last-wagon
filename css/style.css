@@ -86,3 +86,4 @@ button.go{background:var(--coral);color:#fff;box-shadow:0 4px 0 #9d2a1c}
 #shop .info span{display:block}
 #slots{position:relative;z-index:2}#shop button>em{flex:none}#shop button>span{flex:1 1 0;min-width:0}#shop button[data-p]:not([data-p=hire]){flex:none}#shop button[data-p=hire]{flex:0 1 auto}#shop button[data-p=hire]>span{flex:0 1 auto}
 @media(max-width:620px) and (orientation:portrait){#shop button{gap:5px}#shop em{padding:3px 6px;font-size:13px}#shop .info{flex:1 0 100%}#shop button[data-p]{flex:1 1 auto!important;justify-content:center}}
+#mc{width:100%;font:13px/1.35 monospace;background:#fff;border:2px solid #d9c7a8;border-radius:12px;padding:8px;resize:none;user-select:text;-webkit-user-select:text}.mv{margin:0 0 8px!important}#smv{font-size:14px}

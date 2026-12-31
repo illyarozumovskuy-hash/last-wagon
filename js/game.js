@@ -22,8 +22,8 @@ const cx = i => g.cars[i].x, okCars = () => g.cars.filter(c => !c.burn);
 const slotX = i => i ? 1.95 : -1.95, coalXs = () => [LOCO - 2.5, ...g.cars.map((c, i) => c.type === 'coal' ? c.x + 1.75 : null).filter(x => x !== null)];
 /* ---- будівництво на станції ---- */
 function buyWagon(t) { if (guest()) { cmd('wag', t); return false; } const p = wagonPrice(t, g.cars.length); if (g.scrap < p || g.cars.length >= BAL.maxWagons) return false; g.scrap -= p; const c = addCar(t); refit(); c.x -= 5; c.g.position.x = c.x; for (let i = 0; i < 3; i++) setTimeout(() => ring(V(carX(g.cars.length - 1), .5 + i, 0), ['#ffd36b', '#7fe3ff', '#fff8ec'][i], 4.5), 120 + i * 130); tune([392, 523]); return true; }
-function setDevice(c, i, t, l) {   // поставити прилад або замінити його моделлю іншого рівня
-  const o = c.slots[i]; if (o) c.g.remove(o.m); const [m, h] = makeDevice(t, l), at = V(c.x + slotX(i), ROOF + .2, 0), col = l > 2 ? '#ffc53d' : l > 1 ? '#dfe8ee' : '#7fe3ff'; m.position.set(slotX(i), ROOF, 0); c.g.add(m); c.slots[i] = { t, l, m, h, cd: 0, c, i, pop: 1 };
+function setDevice(c, i, t, l, quiet) {   // поставити прилад або замінити його моделлю іншого рівня
+  const o = c.slots[i]; if (o) c.g.remove(o.m); const [m, h] = makeDevice(t, l), at = V(c.x + slotX(i), ROOF + .2, 0), col = l > 2 ? '#ffc53d' : l > 1 ? '#dfe8ee' : '#7fe3ff'; m.position.set(slotX(i), ROOF, 0); c.g.add(m); c.slots[i] = { t, l, m, h, cd: 0, c, i, pop: 1 }; if (quiet) return;
   ring(at, col, 2.6); setTimeout(() => ring(at, col, 3.4), 140); burst(W.s, at.clone().add(V(0, .6, 0)), [col, '#ffc53d'], 20, 4); l > 1 ? tune(l > 2 ? [523, 659, 784, 1047] : [523, 784]) : beep(520, .2, 'triangle', .14, 880);
 }
 function buyDevice(c, i, t) { if (guest()) { cmd('dev', c.id, i, t); return true; } const p = DEVICES[t].price; if (g.scrap < p || c.slots[i]) return false; g.scrap -= p; setDevice(c, i, t, 1); return true; }
@@ -71,7 +71,7 @@ function loseCar(c) {
   const i = g.cars.indexOf(c), on = Math.abs(g.x - c.x) < CAR / 2; g.cars.splice(i, 1); c.burn = 0; c.v = 0; c.vz = Math.random() < .5 ? -1 : 1; g.lost.push(c); c.pad.visible = false; if (c.coal) c.coal.visible = false; g.shake = .8; buzz([70, 40, 110]); beep(110, .7, 'sawtooth', .16, 40); burst(W.s, V(c.x, 2.5, 0), ['#ff8a2b', '#ffd36b', '#3a1f3d'], 46, 7);
   if (on) g.x = c.x + CAR / 2 + .7; g.zs.forEach(z => { if (z.car === c) { if (g.cars.length) leave(z); else z.st = 'out'; } }); { const n = carGone(c); toast(g.cars.length ? (g.cars.length > 1 ? 'Вагон злетів із колії' : 'Лишився останній вагон!') + unpaid(n) : ''); } if (!g.cars.length) lose('Останній вагон утрачено');
 }
-function lose(why, net2) { if (g.over || (guest() && !net2)) return; g.over = .01; g.why = why; const m = Math.round(g.score); g.duo = net.on; const bk = g.duo ? 'best2' : 'best'; g.rec = m > (S[bk] || 0); g.nuts = nutsFor(m); S.nuts += g.nuts; S[bk] = Math.max(S[bk] || 0, m); if (!g.duo) S.runs = [...S.runs, m].sort((a, b) => b - a).slice(0, 5); save(); tune([330, 262, 196]); setTimeout(() => overUI(why, m), 1300); }
+function lose(why, net2) { if (g.over || (guest() && !net2)) return; g.over = .01; g.why = why; const m = Math.round(g.score); g.duo = net.on; const bk = g.duo ? 'best2' : 'best'; g.rec = m > (S[bk] || 0); g.nuts = nutsFor(m); S.nuts += g.nuts; S[bk] = Math.max(S[bk] || 0, m); if (!g.duo && !DEV) dropTrip(); if (!g.duo) S.runs = [...S.runs, m].sort((a, b) => b - a).slice(0, 5); save(); tune([330, 262, 196]); setTimeout(() => overUI(why, m), 1300); }
 function step(dt) {
   if (DV.god) { g.hp = g.max; g.heat = Math.max(g.heat, 50); g.cars.forEach(c => { c.hp = c.mx; c.burn = 0; }); }
   g.t += dt; const ride = g.phase === 'ride' && !g.over, cold = g.heat <= 0;
