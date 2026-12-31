@@ -24,7 +24,7 @@ function makeHero(col = ['#f0503c', '#ffc53d'], kind = 'driver') {
   Object.values(tool).forEach(m => { m.position.set(0, -.36, 0); m.rotation.x = Math.PI / 2; m.visible = false; }); let ak = 0, lt0 = 0;
   const gear = new T.Group(); b.add(gear); const load = new T.Group(); load.position.set(0, 1.26, -.38); b.add(load); let had = -1;
   return {
-    g, b, legs, gear, gun, kind,
+    up() { ak = 1; }, g, b, legs, gear, gun, kind,
     carry(bag) { const n = sum(bag); if (n === had) return; had = n; load.clear(); let i = 0; KEYS.forEach(k => { for (let j = 0; j < Math.min(3, Math.ceil(bag[k] / 3)); j++, i++) { const o = orbMesh(k); o.scale.setScalar(.42); o.position.set(Math.cos(i * 2.4) * .12, (i >> 2) * .13, Math.sin(i * 2.4) * .1); load.add(o); } }); },
     anim(t, m, sp = 1, aim = 0, job = '') {
       const p = t * 6 * (.6 + sp), w = Math.sin(p); b.rotation.set(0, 0, 0); b.position.set(0, 0, 0);

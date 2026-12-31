@@ -11,14 +11,14 @@ const FXM = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, dep
 function shotMesh(k, c, s = 1) {
   const key = k + c, L = { hero: 2.1, snipe: 3.6, help: 1.7, orb: 1.7, ball: 1.5 }[k], w = { hero: .068, snipe: .06, help: .055, orb: .06, ball: .17 }[k];
   if (!fxGeo[key]) { const fade = a => q => a * Math.max(0, 1 + q.z / L) ** 1.3; fxGeo[key] = rgba(k === 'ball' ? [[tailG, '#8d8798', fade(.4), 0, [w, w, L]], [G.sph, '#2b2333', 1, 0, w], [G.sph, '#6d6478', 1, [w * .3, w * .45, w * .4], w * .35]] : [[tailG, c, fade(.7), 0, [w, w, L]], [G.sph, '#fff6e2', .95, [0, 0, 0], [w * .95, w * .95, w * 3]]]); }
-  const m = new T.Mesh(fxGeo[key], FXM); m.scale.set(s, s, 1); m.renderOrder = 3; return m;
+  const m = new T.Mesh(fxGeo[key], FXM); m.scale.set(s, s, .12); m.userData = { L, d: 0 }; m.renderOrder = 3; return m;
 }
 /* м'який малий відблиск біля дула: без зірок і без блимання */
 const softT = () => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64; const q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.35, 'rgba(255,255,255,.75)'); q.addColorStop(.7, 'rgba(255,255,255,.22)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); };
 const SOFT = softT(), planeG = new T.PlaneGeometry(2, 2), glowM = {};
 function flash(p, c, k = .3) { const m = new T.Mesh(planeG, glowM[c] = glowM[c] || new T.MeshBasicMaterial({ map: SOFT, color: c, transparent: true, opacity: .5, depthWrite: false })); m.quaternion.copy(cam.quaternion); m.position.copy(p); m.scale.setScalar(Math.min(1.3, k * 1.15)); m.renderOrder = 4; W.s.add(m); g.beams.push({ m, l: .06 }); }
 /* ---- вогонь: м'які клуби, що ростуть і темнішають до диму; усі за один виклик ---- */
-const FIRE = { max: 420, a: [], m: null, o: new T.Object3D(), c: new T.Color() }, RAMPS = [['#ffe9a8', '#ffc04a', '#f58426', '#b8442a', '#4a3a40'], ['#e4f6ff', '#9ad8f5', '#4f9fe0', '#3a5fb0', '#3c3a50']].map(r => r.map(c => COL(c)));
+const FIRE = { max: 560, a: [], m: null, o: new T.Object3D(), c: new T.Color() }, RAMPS = [['#ffe9a8', '#ffc04a', '#f58426', '#b8442a', '#4a3a40'], ['#e4f6ff', '#9ad8f5', '#4f9fe0', '#3a5fb0', '#3c3a50']].map(r => r.map(c => COL(c)));
 function fpuff(x, y, z, vx, vy, vz, l, s, r = 0) { if (FIRE.a.length < FIRE.max) FIRE.a.push({ x, y, z, vx, vy, vz, l, t: 0, s, r, q: Math.random() * 6 }); }
 function jet(p, to, r, dt, wide = 1) {   // струмінь дугою від дула p до точки to: спершу рівно, далі падає за край даху
   let n = (jet.k || 0) + dt * 170; jet.k = n % 1; for (n |= 0; n-- > 0;) { const w = .2 * wide; if (FIRE.a.length < FIRE.max) FIRE.a.push({ x: p.x, y: p.y, z: p.z, p, to: V(to.x + rnd(-w, w) * 1.6, to.y + rnd(-w, w), to.z + rnd(-w, w)), l: rnd(.36, .5), t: rnd(0, dt), s: rnd(.34, .56) * wide, r, q: Math.random() * 6 }); }
@@ -30,5 +30,43 @@ function stepFire(dt) {
     const R = RAMPS[f.r], q = k * 4, j = Math.min(3, q | 0); M.setColorAt(i, FIRE.c.copy(R[j]).lerp(R[j + 1], q - j));
   }); M.count = FIRE.a.length; M.visible = M.count > 0; M.instanceMatrix.needsUpdate = true; M.instanceColor.needsUpdate = true;
 }
+/* ---- блискавка: ламана лінія, що тремтить; усі розряди малюються за два виклики ---- */
+const BOLT = { max: 420, a: [], m: [], o: new T.Object3D(), snd: 0 };
+function zap(a, b, w = 1, l = .24) { if (BOLT.a.length < 60) BOLT.a.push({ a: a.clone(), b: b.clone(), w, l, t: 0, k: 9, p: [] }); }
+function stepBolts(dt) {
+  BOLT.snd -= dt; if (g) g.zs.forEach(z => { if (z.zap > 0 && alive(z)) { z.zap -= dt; if (Math.random() < dt * 22) { const k = ZOMBIES[z.t].k, q = () => V(z.p.x + rnd(-.42, .42) * k, z.p.y + rnd(.3, 1.6) * k, z.p.z + rnd(.05, .45) * k); zap(q(), q(), .6, .12); } } });
+  let n = 0; const o = BOLT.o, [A, B] = BOLT.m; BOLT.a = BOLT.a.filter(q => (q.t += dt) < q.l); BOLT.a.forEach(q => {
+    if ((q.k += dt) > .055) { q.k = 0; const L = q.a.distanceTo(q.b), c = Math.max(2, Math.ceil(L / .5)), j = Math.min(.2, L * .16); q.p = Array.from({ length: c + 1 }, (_, i) => { const v = q.a.clone().lerp(q.b, i / c); return i && i < c ? v.add(V(rnd(-j, j), rnd(-j, j) + Math.sin(i / c * Math.PI) * L * .06, rnd(-j, j))) : v; }); }
+    const f = q.w * (1 - q.t / q.l * .7); for (let i = 1; i < q.p.length && n < BOLT.max; i++, n++) { const a = q.p[i - 1], b = q.p[i]; o.position.copy(a).lerp(b, .5); o.lookAt(b); const L = a.distanceTo(b); o.scale.set(.05 * f, .05 * f, L * 1.04); o.updateMatrix(); A.setMatrixAt(n, o.matrix); o.scale.set(.17 * f, .17 * f, L * 1.1); o.updateMatrix(); B.setMatrixAt(n, o.matrix); }
+  }); [A, B].forEach(m => { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; });
+}
+/* розряд від підстреленого зомбі до сусідів: кожен рівень «Електротроса» додає ще одну ланку */
+function chainOn(z, d, n) {
+  const seen = [z], c = q => q.p.clone().add(V(0, .95 * ZOMBIES[q.t].k, 0)); let a = z; z.zap = .22;
+  while (n-- > 0) { let b = null, bd = 4.2; g.zs.forEach(o => { if (!aimed(o) || seen.includes(o)) return; const l = o.p.distanceTo(a.p); if (l < bd) { bd = l; b = o; } }); if (!b) break; zap(c(a), c(b)); b.zap = .35; seen.push(b); d *= .65; hurtZ(b, d, 0); a = b; }
+  if (seen.length > 1 && BOLT.snd < 0) { BOLT.snd = .12; beep(1500, .06, 'sawtooth', .018, 420); }
+}
+/* ---- коло на землі: куди дістає прилад чи дракон ---- */
+const RNG = {};
+function rangeRing(k, on, x, r, c, op) {
+  let m = RNG[k]; if (!m) { if (!on) return; m = RNG[k] = new T.Group(); m.add(new T.Mesh(new T.RingGeometry(.982, 1, 80), new T.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false })), new T.Mesh(new T.CircleGeometry(1, 60), new T.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false }))); m.rotation.x = -Math.PI / 2; m.position.y = .43; m.op = 0; W.s.add(m); }
+  m.op += ((on ? op : 0) - m.op) * .15; m.visible = m.op > .01; if (on) { m.position.x = x; m.scale.setScalar(r); } m.children[0].material.opacity = m.op; m.children[1].material.opacity = m.op * .16;
+}
+function stepRange() {
+  let d = null, x = 0; if (g.build) { const q = g.sel && g.cars[g.sel[0]], s = q && q.slots[g.sel[1]]; if (s) d = [s.t, s.l]; else if (g.look && g.look.d && q) d = [g.look.d, 1]; if (d) x = q.x + slotX(g.sel[1]); } else if (mode === 'depo' && TRY.part) { d = [TRY.part, 1]; x = g.cars[0].x + slotX(0); }
+  const D = d && DEVICES[d[0]]; rangeRing('dev', !!D && D.range > 1, x, D ? D.range + (d[1] - 1) * .5 : 1, '#7fe3ff', .75);
+}
+/* ---- паровоз «Дракон»: голова крутиться за зомбі й дихає вогнем ---- */
+const DRG = { x: 1.45, y: 4.3, i: 0, sw: 0, a: 1.2, br: 0 };
+function stepDragon(dt, run) {
+  const H = loco.userData.dh, demo = mode === 'depo' && tab === 'loco', R = LOCOS.dragon.range, X = LOCO + DRG.x; if (!H) { rangeRing('drg', 0); return; }
+  const n = run ? g.zs.filter(aimed).map(z => [z, Math.hypot(z.p.x - X, z.p.z)]).filter(q => q[1] < R).sort((a, b) => a[1] - b[1]) : []; if ((DRG.sw -= dt) < 0) { DRG.sw = .55; DRG.i++; }
+  let to = null; if (n.length) { const z = n[DRG.i % Math.min(3, n.length)][0]; to = V(z.p.x, z.p.y + .8, z.p.z); } else if (demo && g.t % 2.6 < 1.7) { const a = .5 + Math.sin(g.t * 1.2) * .8; to = V(X + Math.sin(a) * 6, .9, Math.cos(a) * 6); }
+  const want = to ? Math.atan2(to.x - X, to.z) : 1.2 + Math.sin(g.t * .7) * .4; let df = want - DRG.a; df = Math.atan2(Math.sin(df), Math.cos(df)); DRG.a += df * Math.min(1, dt * 9); DRG.br = lerp(DRG.br, to ? 1 : 0, Math.min(1, dt * 10));
+  H.rotation.y = DRG.a; H.position.y = DRG.y + Math.sin(g.t * 3) * .05; H.jaw.rotation.x = .08 + DRG.br * .5;
+  if (to && Math.abs(df) < .6) { const s = Math.sin(DRG.a), c = Math.cos(DRG.a), l = Math.max(2.5, Math.hypot(to.x - X, to.z) + .5); jet(V(X + s * 1.05, H.position.y - .2, c * 1.05), V(X + s * l, to.y, c * l), 0, dt, 1.25); if ((DRG.w = (DRG.w || 0) - dt) < 0) { DRG.w = .2; beep(rnd(55, 75), .28, 'sawtooth', .022, 40); } }
+  if (n.length && (g.df = (g.df || 0) - dt) < 0) { g.df = .3; n.forEach(([z]) => { z.fire = .8; z.fr = 0; hurtZ(z, .75 * 1.12 ** g.st, 0); }); }
+  rangeRing('drg', run || demo || g.phase === 'stop', X, R, '#ff9a3d', demo ? .75 : n.length ? .5 : .26);
+}
 /* готуємо все наперед, щоб перший постріл чи вогонь не пригальмував гру */
-function warmFx() { const m = FIRE.m = new T.InstancedMesh(planeG, new T.MeshBasicMaterial({ map: SOFT, transparent: true, opacity: .62, depthWrite: false }), FIRE.max); m.frustumCulled = false; m.renderOrder = 2; m.setColorAt(0, COL('#fff')); m.count = 0; m.visible = false; W.s.add(m); const a = shotMesh('hero', '#ffd48a'); a.visible = false; W.s.add(a); W.s.add(new T.Mesh(planeG, new T.MeshBasicMaterial({ map: SOFT, transparent: true }))); W.s.children[W.s.children.length - 1].visible = false; R.compile(W.s, cam); }
+function warmFx() { const m = FIRE.m = new T.InstancedMesh(planeG, new T.MeshBasicMaterial({ map: SOFT, transparent: true, opacity: .62, depthWrite: false }), FIRE.max); m.frustumCulled = false; m.renderOrder = 2; m.setColorAt(0, COL('#fff')); m.count = 0; m.visible = false; W.s.add(m); BOLT.m = [['#f2fbff', 1], ['#6fb6e8', .34]].map(([c, o], i) => { const b = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false }), BOLT.max); b.frustumCulled = false; b.renderOrder = 4 - i; b.count = 0; b.visible = false; W.s.add(b); return b; }); const a = shotMesh('hero', '#ffd48a'); a.visible = false; W.s.add(a); W.s.add(new T.Mesh(planeG, new T.MeshBasicMaterial({ map: SOFT, transparent: true }))); W.s.children[W.s.children.length - 1].visible = false; R.compile(W.s, cam); }
