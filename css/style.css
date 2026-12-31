@@ -104,3 +104,4 @@ button.go{background:var(--coral);color:#fff;box-shadow:0 4px 0 #9d2a1c}
 #shop.dvs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;align-items:stretch}#shop.dvs button{width:100%;min-width:0;max-width:none;padding:6px 10px;min-height:56px}#shop.dvs button>span{text-align:left}#shop.dvs small{line-height:1.15}
 #goods .cm .ci{flex:none;width:100%;justify-content:flex-start}#goods .cm .ci i{width:auto;height:auto}#goods .cm .ci svg{flex:none}#goods .cm small{letter-spacing:0;color:var(--ink);opacity:.75;font-size:13px}
 @media(max-width:620px){#shop.dvs{grid-template-columns:1fr 1fr}#shop.dvs button{padding:6px 8px}#shop.dvs button>svg{width:22px;height:22px}}
+#storm{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 72% at 50% 52%,rgba(196,126,66,.1) 30%,rgba(170,98,48,.55) 78%,rgba(120,64,34,.82) 100%)}#storm[hidden]{display:none}
