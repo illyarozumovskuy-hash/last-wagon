@@ -82,3 +82,7 @@ button.go{background:var(--coral);color:#fff;box-shadow:0 4px 0 #9d2a1c}
 @media(max-width:700px){#hud:not([hidden])~#toast{bottom:150px}}
 @media(orientation:portrait){.sg button{padding:0 2px;font-size:14px}.uil #skills{top:calc(38px / var(--u) + 170px)!important}}
 #ct .bar{position:relative}#evb i{position:absolute;top:0;bottom:0;background:#ff3b2f88;border-radius:4px}.dv button{min-height:44px}
+#slots button.man{background:#ffc53d;border:3px solid var(--ink);color:var(--ink);width:42px;height:42px;min-height:42px}#slots .man svg{color:var(--ink);width:22px;height:22px}#slots button.hp{background:#8fe3f5}#cars i{position:relative}#cars s{position:absolute;inset:auto 0 0 0;text-decoration:none;font-size:12px;line-height:14px;text-align:center;background:var(--ink);color:var(--paper);font-weight:800}
+#shop .info span{display:block}
+#slots{position:relative;z-index:2}#shop button>em{flex:none}#shop button>span{flex:1 1 0;min-width:0}#shop button[data-p]:not([data-p=hire]){flex:none}#shop button[data-p=hire]{flex:0 1 auto}#shop button[data-p=hire]>span{flex:0 1 auto}
+@media(max-width:620px) and (orientation:portrait){#shop button{gap:5px}#shop em{padding:3px 6px;font-size:13px}#shop .info{flex:1 0 100%}#shop button[data-p]{flex:1 1 auto!important;justify-content:center}}

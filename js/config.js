@@ -5,6 +5,7 @@ const BAL = {
   station: 1000, meters: 25,                               // метрів між станціями, метрів за секунду на повному ходу
   maxWagons: 6, duoMany: 1.5, duoHp: 1.2, start: 45, horn: 18, burn: 8, saveAt: .35,        // скільки секунд горить зламаний вагон і до якого рівня його треба полагодити
   riskMany: 1.4, riskHp: 1.25, riskPay: 1.15, mult: 1.5, multStep: .25, multMax: 3,                               // множник очок: небезпечна колія x1.5, далі +0.25 за кожну поспіль
+  fare: 9, farePts: 55, hire: 45, helpHp: 3, helpDmg: .5, helpUp: 1.13, helpRate: 1.6, helpBoost: 1.3, helpFix: 5, helpCoal: 12,   // пасажири й помічники
   spawn: .42, spawnUp: .15, hp: 2.6, hpUp: .7, hpPow: 1.15, bitePow: 1.07,             // зомбі: скільки за секунду та наскільки живучі
 };
 const ZOMBIES = {
@@ -44,9 +45,9 @@ const UPS = [
 ];
 /* ===== ВАГОНИ: slots — місця під прилади ===== */
 const WAGONS = {
-  pass:  { n: 'Звичайний', d: '2 місця',                       price: 70,  hp: 100, slots: 2 },
-  armor: { n: 'Броньований', d: 'удвічі міцніший, 1 місце',     price: 100, hp: 210, slots: 1 },
-  coal:  { n: 'Вугільний', d: 'друга купа вугілля, 1 місце',    price: 85,  hp: 100, slots: 1 },
+  pass:  { n: 'Звичайний', d: '2 прилади, 2 пасажири',         price: 70,  hp: 100, slots: 2, seats: 2 },
+  armor: { n: 'Броньований', d: 'удвічі міцніший, 1 прилад, 1 пасажир', price: 100, hp: 210, slots: 1, seats: 1 },
+  coal:  { n: 'Вугільний', d: 'купа вугілля, 1 прилад, 1 пасажир', price: 85, hp: 100, slots: 1, seats: 1 },
 };
 const wagonPrice = (t, n) => WAGONS[t].price + 35 * (n - 1);
 /* ===== ПРИЛАДИ на дах: рівні 1–3, кожен рівень x1.6 сили ===== */

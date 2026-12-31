@@ -32,7 +32,7 @@ function mark(x, z, r, t, k = 0, x0 = 0, z0 = 0, id = 0) {
   const o = new T.Group(), a = new T.Mesh(markG.r, markM.r), d = new T.Mesh(markG.d, markM.d); a.scale.setScalar(r); o.add(a, d); o.rotation.x = -Math.PI / 2; o.position.set(x, ROOF + .09, z); W.s.add(o); const m = { id: id || (g.mid = (g.mid || 0) + 1), x, z, r, T: t, t: 0, k, x0, z0, g: o, d };
   if (k) { m.rock = new T.Mesh(G.ico, partM.rock = partM.rock || new T.MeshLambertMaterial({ color: '#8d86a6' })); m.rock.scale.setScalar(.5); m.rock.castShadow = true; W.s.add(m.rock); } g.marks.push(m); return m;
 }
-const near2 = (x, z, r) => [g, net.mate].filter(w => w && Math.hypot(w.x - x, w.z - z) < r);
+const near2 = (x, z, r) => [g, net.mate, ...g.help].filter(w => w && (w === g || !w.r || w.hp > 0) && Math.hypot(w.x - x, w.z - z) < r);
 function stepMarks(dt) {
   g.marks = g.marks.filter(m => {
     m.t += dt; const k = Math.min(1, m.t / m.T); m.d.scale.setScalar(Math.max(.02, m.r * k)); m.g.visible = k < .7 || (g.t * 16 | 0) % 2 === 0;
@@ -61,7 +61,7 @@ function stepBoss(z, dt) {   // true: рух уже пораховано
     if (z.st === 'roof') { p.y = ROOF; if (!guest() && (z.rest -= dt) < 0) leap(z, w.x, w.z, 1.2, 1.9, 2.4); return true; }
   }
   if (z.t === 'hook') {   // чіпляє якір до останнього вагона, і потяг ледве повзе
-    const x = tail() - 4.1; z.car = g.cars[g.cars.length - 1]; if (z.st === 'run') { if (go(x, 0, 9)) { z.st = 'cling'; toast('Якір зачепився! Поки він живий, потяг ледве їде', 3600); g.shake = .5; beep(120, .5, 'sawtooth', .12, 50); } return true; }
+    if (!g.cars.length) return true; const x = tail() - 4.1; z.car = g.cars[g.cars.length - 1]; if (z.st === 'run') { if (go(x, 0, 9)) { z.st = 'cling'; toast('Якір зачепився! Поки він живий, потяг ледве їде', 3600); g.shake = .5; beep(120, .5, 'sawtooth', .12, 50); } return true; }
     if (z.st === 'cling') { p.x = lerp(p.x, x, Math.min(1, dt * 6)); p.z = Math.sin(g.t * 2) * .3; if (!z.car.burn) z.car.hp -= ZOMBIES.hook.bite * BAL.bitePow ** g.st * dt; if (Math.random() < dt * 14) burst(W.s, V(tail() - .3, 1, rnd(-.6, .6)), ['#ffd36b', '#ffb02e'], 2, 3); return true; }
   } return false;
 }
