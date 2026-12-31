@@ -7,30 +7,28 @@ function rgba(list) {
   }); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 4)); g.computeBoundingSphere(); return g;
 }
 const FXM = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide }), fxGeo = {}, tailG = new T.ConeGeometry(1, 1, 10, 6, true).rotateX(-Math.PI / 2).translate(0, 0, -.5);
-/* куля летить уздовж +z; k: hero, snipe, help, orb (турель), ball (гармата) */
+/* куля летить уздовж +z: тонкий слід, що тане ззаду, і маленька голівка. k: hero, snipe, help, orb (турель), ball (гармата) */
 function shotMesh(k, c, s = 1) {
-  const key = k + c, L = { hero: 1.9, snipe: 3.6, help: 1.4, orb: 1.7, ball: 2.2 }[k], w = { hero: .19, snipe: .16, help: .15, orb: .24, ball: .36 }[k];
-  if (!fxGeo[key]) { const fade = a => q => a * Math.max(0, 1 + q.z / L) ** 1.6, l = [[tailG, c, fade(.8), 0, [w * 1.25, w * 1.25, L]], [tailG, '#ffffff', fade(.75), 0, [w * .55, w * .55, L * .6]]];
-    if (k === 'orb') l.push([G.sph, c, .4, 0, w * 1.9], [G.sph, c, .95, 0, w * 1.15], [G.sph, '#ffffff', 1, 0, w * .65]);
-    else if (k === 'ball') l.push([G.sph, '#ff8a2b', .45, 0, w * 1.35], [G.sph, '#241530', 1, 0, w], [G.sph, '#8a7a98', 1, [w * .3, w * .4, w * .55], w * .28]);
-    else l.push([G.sph, c, .4, [0, 0, .04], [w * 1.7, w * 1.7, w * 2.7]], [G.sph, c, 1, [0, 0, .06], [w, w, w * 2]], [G.sph, '#fffdf0', 1, [0, 0, .1], [w * .6, w * .6, w * 1.5]]); fxGeo[key] = rgba(l); }
-  const m = new T.Mesh(fxGeo[key], FXM); m.scale.setScalar(s); m.renderOrder = 3; return m;
+  const key = k + c, L = { hero: 2.1, snipe: 3.6, help: 1.7, orb: 1.7, ball: 1.5 }[k], w = { hero: .068, snipe: .06, help: .055, orb: .06, ball: .17 }[k];
+  if (!fxGeo[key]) { const fade = a => q => a * Math.max(0, 1 + q.z / L) ** 1.3; fxGeo[key] = rgba(k === 'ball' ? [[tailG, '#8d8798', fade(.4), 0, [w, w, L]], [G.sph, '#2b2333', 1, 0, w], [G.sph, '#6d6478', 1, [w * .3, w * .45, w * .4], w * .35]] : [[tailG, c, fade(.7), 0, [w, w, L]], [G.sph, '#fff6e2', .95, [0, 0, 0], [w * .95, w * .95, w * 3]]]); }
+  const m = new T.Mesh(fxGeo[key], FXM); m.scale.set(s, s, 1); m.renderOrder = 3; return m;
 }
-/* зірка-спалах, завжди обличчям до камери */
-const starG = r => { const s = new T.Shape(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832, q = i % 2 ? r : i % 4 ? .72 : 1; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new T.ShapeGeometry(s); };
-function starMesh(c) { const k = 'st' + c; if (!fxGeo[k]) { const s = starG(.36); fxGeo[k] = rgba([[new T.CircleGeometry(1, 18), c, .3, 0, 1.05], [s, c, 1, [0, 0, .01], 1.25], [s, '#fffdf0', 1, [0, 0, .02], .7]]); } const m = new T.Mesh(fxGeo[k], FXM); m.renderOrder = 4; m.quaternion.copy(cam.quaternion); m.rotateZ(Math.random() * 6); return m; }
-function flash(p, c, k = .3) { const m = starMesh(c); m.position.copy(p); m.scale.setScalar(k * 1.9); W.s.add(m); g.beams.push({ m, l: .085 }); }
-/* ---- вогонь: клуби, що ростуть і міняють колір від білого до диму; усі за один виклик ---- */
-const FIRE = { max: 340, a: [], m: null, o: new T.Object3D(), c: new T.Color() }, RAMPS = [['#fffbd8', '#ffe15a', '#ff9a2b', '#f0502a', '#6a3a4a'], ['#ffffff', '#b8f2ff', '#58b8ff', '#4a6cf0', '#4a3a78']].map(r => r.map(c => COL(c)));
+/* м'який малий відблиск біля дула: без зірок і без блимання */
+const softT = () => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64; const q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.35, 'rgba(255,255,255,.75)'); q.addColorStop(.7, 'rgba(255,255,255,.22)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); };
+const SOFT = softT(), planeG = new T.PlaneGeometry(2, 2), glowM = {};
+function flash(p, c, k = .3) { const m = new T.Mesh(planeG, glowM[c] = glowM[c] || new T.MeshBasicMaterial({ map: SOFT, color: c, transparent: true, opacity: .5, depthWrite: false })); m.quaternion.copy(cam.quaternion); m.position.copy(p); m.scale.setScalar(Math.min(1.3, k * 1.15)); m.renderOrder = 4; W.s.add(m); g.beams.push({ m, l: .06 }); }
+/* ---- вогонь: м'які клуби, що ростуть і темнішають до диму; усі за один виклик ---- */
+const FIRE = { max: 420, a: [], m: null, o: new T.Object3D(), c: new T.Color() }, RAMPS = [['#ffe9a8', '#ffc04a', '#f58426', '#b8442a', '#4a3a40'], ['#e4f6ff', '#9ad8f5', '#4f9fe0', '#3a5fb0', '#3c3a50']].map(r => r.map(c => COL(c)));
 function fpuff(x, y, z, vx, vy, vz, l, s, r = 0) { if (FIRE.a.length < FIRE.max) FIRE.a.push({ x, y, z, vx, vy, vz, l, t: 0, s, r, q: Math.random() * 6 }); }
 function jet(p, to, r, dt, wide = 1) {   // струмінь дугою від дула p до точки to: спершу рівно, далі падає за край даху
-  let n = (jet.k || 0) + dt * 120; jet.k = n % 1; for (n |= 0; n-- > 0;) { const w = .3 * wide; if (FIRE.a.length < FIRE.max) FIRE.a.push({ x: p.x, y: p.y, z: p.z, p, to: V(to.x + rnd(-w, w) * 1.6, to.y + rnd(-w, w), to.z + rnd(-w, w)), l: rnd(.36, .5), t: rnd(0, dt), s: rnd(.42, .62) * wide, r, q: Math.random() * 6 }); }
+  let n = (jet.k || 0) + dt * 170; jet.k = n % 1; for (n |= 0; n-- > 0;) { const w = .2 * wide; if (FIRE.a.length < FIRE.max) FIRE.a.push({ x: p.x, y: p.y, z: p.z, p, to: V(to.x + rnd(-w, w) * 1.6, to.y + rnd(-w, w), to.z + rnd(-w, w)), l: rnd(.36, .5), t: rnd(0, dt), s: rnd(.34, .56) * wide, r, q: Math.random() * 6 }); }
 }
 function stepFire(dt) {
-  if (g) g.zs.forEach(z => { if (z.fire > 0 && alive(z)) { z.fire -= dt; if (Math.random() < dt * 26) { const q = ZOMBIES[z.t].k; fpuff(z.p.x + rnd(-.35, .35) * q, z.p.y + rnd(.3, 1.6) * q, z.p.z + rnd(.1, .5) * q, -1.5, rnd(1.8, 3.2), 0, .45, rnd(.24, .42) * q, z.fr || 0); } } });
-  if (!FIRE.m) { if (!FIRE.a.length) return; FIRE.m = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshBasicMaterial(), FIRE.max); FIRE.m.frustumCulled = false; FIRE.m.setColorAt(0, COL('#fff')); W.s.add(FIRE.m); }
+  if (g) g.zs.forEach(z => { if (z.fire > 0 && alive(z)) { z.fire -= dt; if (Math.random() < dt * 26) { const q = ZOMBIES[z.t].k; fpuff(z.p.x + rnd(-.35, .35) * q, z.p.y + rnd(.3, 1.6) * q, z.p.z + rnd(.1, .5) * q, -1.5, rnd(1.8, 3.2), 0, .45, rnd(.26, .42) * q, z.fr || 0); } } });
   const M = FIRE.m, o = FIRE.o; FIRE.a = FIRE.a.filter(f => (f.t += dt) < f.l); FIRE.a.forEach((f, i) => {
-    const k = f.t / f.l; if (f.to) { const h = 1 - (1 - k) ** 1.7; f.x = lerp(f.p.x, f.to.x, h); f.z = lerp(f.p.z, f.to.z, h); f.y = f.p.y + (f.to.y - f.p.y) * k ** 2.6 + .3 * Math.sin(k * Math.PI); } else { f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vy += 2.4 * dt; } o.position.set(f.x, f.y, f.z); o.rotation.set(f.q + f.t * 5, f.q, 0); o.scale.setScalar(Math.max(.01, f.s * (k < .55 ? .42 + 1.05 * k : 1 - (k - .55) * 1.7))); o.updateMatrix(); M.setMatrixAt(i, o.matrix);
+    const k = f.t / f.l; if (f.to) { const h = 1 - (1 - k) ** 1.7; f.x = lerp(f.p.x, f.to.x, h); f.z = lerp(f.p.z, f.to.z, h); f.y = f.p.y + (f.to.y - f.p.y) * k ** 2.6 + .3 * Math.sin(k * Math.PI); } else { f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vy += 2.4 * dt; } o.position.set(f.x, f.y, f.z); o.quaternion.copy(cam.quaternion); o.scale.setScalar(Math.max(.01, f.s * (k < .55 ? .42 + 1.05 * k : 1 - (k - .55) * 1.7))); o.updateMatrix(); M.setMatrixAt(i, o.matrix);
     const R = RAMPS[f.r], q = k * 4, j = Math.min(3, q | 0); M.setColorAt(i, FIRE.c.copy(R[j]).lerp(R[j + 1], q - j));
   }); M.count = FIRE.a.length; M.visible = M.count > 0; M.instanceMatrix.needsUpdate = true; M.instanceColor.needsUpdate = true;
 }
+/* готуємо все наперед, щоб перший постріл чи вогонь не пригальмував гру */
+function warmFx() { const m = FIRE.m = new T.InstancedMesh(planeG, new T.MeshBasicMaterial({ map: SOFT, transparent: true, opacity: .62, depthWrite: false }), FIRE.max); m.frustumCulled = false; m.renderOrder = 2; m.setColorAt(0, COL('#fff')); m.count = 0; m.visible = false; W.s.add(m); const a = shotMesh('hero', '#ffd48a'); a.visible = false; W.s.add(a); W.s.add(new T.Mesh(planeG, new T.MeshBasicMaterial({ map: SOFT, transparent: true }))); W.s.children[W.s.children.length - 1].visible = false; R.compile(W.s, cam); }

@@ -6,7 +6,7 @@ const BAL = {
   maxWagons: 6, duoMany: 1.5, duoHp: 1.32, start: 45, horn: 18, burn: 8, saveAt: .35,        // скільки секунд горить зламаний вагон і до якого рівня його треба полагодити
   riskMany: 1.4, riskHp: 1.25, riskPay: 1.15, mult: 1.5, multStep: .25, multMax: 3,                               // множник очок: небезпечна колія x1.5, далі +0.25 за кожну поспіль
   fare: 9, farePts: 55, hire: 45, hireUp: 30, helpHalf: .5, helpHp: 3, helpDmg: .5, helpUp: 1.13, helpRate: 1.6, helpBoost: 1.3, helpFix: 5, helpCoal: 12,   // пасажири й помічники
-  spawn: .42, spawnUp: .15, hp: 2.6, hpUp: .7, hpPow: 1.15, bitePow: 1.07, late: 1.06, lateFrom: 4,             // зомбі: скільки за секунду та наскільки живучі
+  spawn: .42, spawnUp: .15, hp: 2.6, hpUp: .7, hpPow: 1.15, bitePow: 1.07, late: 1.06, lateFrom: 4, late2: 1.1,             // зомбі: скільки за секунду та наскільки живучі
 };
 const ZOMBIES = {
   walk:  { pay: 3, hp: 1,   sp: 5.2, bite: 3.4, k: 1,    c: '#7fb069', from: 0 },
@@ -23,7 +23,7 @@ const ZOMBIES = {
 /* Події в дорозі: len — довжина в метрах */
 const EVENTS = {
   tunnel: { len: 260, say: 'Тунель! Ухиляйся від балок і лови ящики' },
-  raid:   { len: 260, say: 'Чужий потяг наздоганяє! Стріляй, поки не перестрибнули' },
+  raid:   { len: 330, say: 'Чужий потяг! Стань біля трапа, щоб скинути його' },
 };
 const BIOMES = [
   { n: 'Нічний ліс',    top: '#16264f', bot: '#4b7f8c', ground: '#2f5d50', light: '#cfe0ff' },
