@@ -13,6 +13,7 @@ const QUESTS = {
   score: { t: n => `Набери очок: ${num(n)}`, v: [2500, 6000, 12000] },
   cars:  { t: n => `Збери вагонів: ${n}`, v: [3, 4, 6] },
   top:   { t: n => `Приладів третього рівня: ${n}`, v: [1, 3, 5] },
+  combo: { t: n => `Збери комбінацій приладів: ${n}`, v: [1, 2, 3] },
   save:  { t: n => `Врятуй палаючих вагонів: ${n}`, v: [1, 2, 3] },
   log:   { t: n => `Розбий колод на колії: ${n}`, v: [1, 3, 5] },
 }, QPAY = [20, 40, 70], QK = Object.keys(QUESTS);
@@ -27,7 +28,7 @@ function quest(k, n = 1, set = 0) {
   if (v >= m) { q.ok = 1; const p = QPAY[q.l]; S.nuts += p; S.qn = doneN() + 1; S.ql = q.k; g.qnuts = (g.qnuts || 0) + p; save(); tune([523, 659, 784, 1047]); questChip([q], 4200); }
   else if (!set || k === 'st') questChip([q], 2200); else if (old < m / 2 && v >= m / 2) questChip([q], 2200);
 }
-const questTick = () => { quest('kill', g.kills, 1); quest('score', Math.floor(g.score), 1); quest('cars', g.cars.length, 1); quest('top', g.cars.reduce((a, c) => a + c.slots.filter(d => d && d.l > 2).length, 0), 1); };
+const questTick = () => { quest('kill', g.kills, 1); quest('score', Math.floor(g.score), 1); quest('cars', g.cars.length, 1); quest('combo', g.cars.filter(c => c.ck).length, 1); quest('top', g.cars.reduce((a, c) => a + c.slots.filter(d => d && d.l > 2).length, 0), 1); };
 const qNow = q => q.ok ? needQ(q) : Math.min(needQ(q), g && g.qp && mode === 'play' ? g.qp[q.k] || 0 : 0);
 const qRow = (q, i, sw) => `<li class="${q.ok ? 'ok' : ''}"><i style="width:${qNow(q) / needQ(q) * 100}%"></i><span>${QUESTS[q.k].t(needQ(q))}</span><b>${q.ok ? 'Готово' : needQ(q) > 1 && mode === 'play' ? `${num(qNow(q))} з ${num(needQ(q))}` : ''}</b><em>${nutI}${QPAY[q.l]}</em>${sw && !q.ok ? `<button data-q="${i}">Замінити</button>` : ''}</li>`;
 const questList = c => !DEV && S.q && S.q.length ? `<ul class="qs ${c || ''}">${S.q.map(q => qRow(q)).join('')}</ul>` : '';

@@ -53,8 +53,8 @@ function rangeRing(k, on, x, r, c, op) {
   m.op += ((on ? op : 0) - m.op) * .15; m.visible = m.op > .01; if (on) { m.position.x = x; m.scale.setScalar(r); } m.children[0].material.opacity = m.op; m.children[1].material.opacity = m.op * .16;
 }
 function stepRange() {
-  let d = null, x = 0; if (g.build) { const q = g.sel && g.cars[g.sel[0]], s = q && q.slots[g.sel[1]]; if (s) d = [s.t, s.l]; else if (g.look && g.look.d && q) d = [g.look.d, 1]; if (d) x = q.x + slotX(g.sel[1]); } else if (mode === 'depo' && TRY.part) { d = [TRY.part, 1]; x = g.cars[0].x + slotX(0); }
-  const D = d && DEVICES[d[0]]; rangeRing('dev', !!D && D.range > 1, x, D ? D.range + (d[1] - 1) * .5 : 1, '#7fe3ff', .75);
+  let d = null, x = 0; if (g.build) { const q = g.sel && g.cars[g.sel[0]], s = q && q.slots[g.sel[1]]; if (s) d = [s.t, s.l, comboKey(q)]; else if (g.look && g.look.d && q) d = [g.look.d, 1, ckey(g.look.d, (q.slots[1 - g.sel[1]] || {}).t || '')]; if (d) x = q.x + slotX(g.sel[1]); } else if (mode === 'depo' && TRY.part) { d = [TRY.part, 1]; x = g.cars[0].x + slotX(0); }
+  const D = d && DEVICES[d[0]]; rangeRing('dev', !!D && D.range > 1, x, D ? (D.range + (d[1] - 1) * .5) * cRange(d[2], d[0]) : 1, '#7fe3ff', .75);
 }
 /* ---- паровоз «Дракон»: голова на носі повертається до зомбі, а вогонь загинається вздовж потяга ---- */
 const DRG = { x: 1.45, hx: 4.05, hy: 2.28, max: 1.15, i: 0, sw: 0, a: Math.PI / 2, br: 0 };

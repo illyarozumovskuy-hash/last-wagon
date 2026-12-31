@@ -10,7 +10,7 @@ function keepTrip() {
 }
 function resumeTrip(t) {
   play(); g.cars.forEach(c => W.s.remove(c.g)); g.cars = []; Object.assign(g, { st: t.st, score: t.score, scrap: t.scrap, kills: t.kills || 0, hired: t.hired ? 1 : 0, qp: t.qp && typeof t.qp === 'object' ? { ...t.qp } : {}, hp: t.hp, max: t.max, heat: t.heat, up: { ...t.up }, pay: t.pay || 0, paid: t.paid, lastEv: t.lastEv, lb: t.lb, bs: (t.bs || []).filter(k => ZOMBIES[k] && ZOMBIES[k].boss), dist: t.st * BAL.station, pid: t.pid });
-  t.cars.forEach(q => { const c = addCar(q.t); c.id = q.id; c.hp = q.hp; c.mx = q.mx; q.s.slice(0, c.slots.length).forEach((d, i) => d && setDevice(c, i, d[0], d[1], 1)); }); g.cid = Math.max(t.cid || 0, ...g.cars.map(c => c.id)); g.x = LOCO - 4.4; W.b = (t.st - 1) % BIOMES.length;
+  t.cars.forEach(q => { const c = addCar(q.t); c.id = q.id; c.hp = q.hp; c.mx = q.mx; q.s.slice(0, c.slots.length).forEach((d, i) => d && setDevice(c, i, d[0], d[1], 1)); }); g.cid = Math.max(t.cid || 0, ...g.cars.map(c => c.id)); g.x = LOCO - 4.4; W.b = (t.st - 1) % BIOMES.length; g.quietC = 1;
   g.wait = t.wait; g.ride = t.ride.filter(p => g.cars.some(c => c.id === p.car)); t.help.slice(0, g.cars.length).forEach(putHelp); drawWait(); drawRide(); refit(); g.hp = t.hp; if (t.picked) { g.asked = 1; g.picked = g.st; buildUI(); }
 }
 /* недограну поїздку зараховуємо, коли гравець починає нову */
@@ -23,11 +23,11 @@ addEventListener('pagehide', keepTrip); document.addEventListener('visibilitycha
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}   // просимо браузер не чистити збереження
 /* ---- перенести на іншу адресу чи телефон ---- */
 const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))), un64 = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))), sum = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
-function saveCode() { const { best, log, runs, q, qn, tut, nuts, own, loco, hero, ws } = S, b = b64(JSON.stringify({ best, log, runs, q, qn, tut, nuts, own, loco, hero, ws, trip: getTrip() })); return `LW1.${b}.${sum(b)}`; }
+function saveCode() { const { best, log, runs, q, qn, cmb, tut, nuts, own, loco, hero, ws } = S, b = b64(JSON.stringify({ best, log, runs, q, qn, cmb, tut, nuts, own, loco, hero, ws, trip: getTrip() })); return `LW1.${b}.${sum(b)}`; }
 function readCode(s) {
   const m = s.replace(/\s+/g, '').match(/LW1\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)/); if (!m || sum(m[1]) !== m[2]) return null; try {
     const o = JSON.parse(un64(m[1])), n = (v, d = 0) => fin(v, 0, 1e9) ? Math.round(v) : d, own = ['old', 'driver', ...(Array.isArray(o.own) ? o.own : []).filter(k => LOCOS[k] || HEROES[k] || PARTS[k])];
-    return { best: Math.max(n(o.best), n(o.best2)), log: logOld(o), q: Array.isArray(o.q) ? o.q.filter(okQ).slice(0, 3).map(q => ({ k: q.k, l: q.l | 0, ok: q.ok ? 1 : 0 })) : [], qn: n(o.qn), tut: n(o.tut), runs: (Array.isArray(o.runs) ? o.runs : []).map(v => n(v)).slice(0, 5), nuts: n(o.nuts), own: [...new Set(own)], loco: own.includes(o.loco) && LOCOS[o.loco] ? o.loco : 'old', hero: own.includes(o.hero) && HEROES[o.hero] ? o.hero : 'driver', ws: Object.fromEntries(Object.keys(WORKS).map(k => [k, fin((o.ws || {})[k], 0, 5) ? o.ws[k] : 0])), trip: okTrip(o.trip) ? o.trip : null };
+    return { best: Math.max(n(o.best), n(o.best2)), log: logOld(o), q: Array.isArray(o.q) ? o.q.filter(okQ).slice(0, 3).map(q => ({ k: q.k, l: q.l | 0, ok: q.ok ? 1 : 0 })) : [], qn: n(o.qn), cmb: (Array.isArray(o.cmb) ? o.cmb : []).filter(k => COMBO[k]), tut: n(o.tut), runs: (Array.isArray(o.runs) ? o.runs : []).map(v => n(v)).slice(0, 5), nuts: n(o.nuts), own: [...new Set(own)], loco: own.includes(o.loco) && LOCOS[o.loco] ? o.loco : 'old', hero: own.includes(o.hero) && HEROES[o.hero] ? o.hero : 'driver', ws: Object.fromEntries(Object.keys(WORKS).map(k => [k, fin((o.ws || {})[k], 0, 5) ? o.ws[k] : 0])), trip: okTrip(o.trip) ? o.trip : null };
   } catch (e) { return null; }
 }
 function moveUI() {
