@@ -123,3 +123,13 @@ function tunnelLamps() {
   const h = new T.MeshBasicMaterial({ map: SOFT, color: '#c07a34', transparent: true, depthWrite: false, blending: T.AdditiveBlending }), c = beamMat('#ffbe70', .22);
   RD.tun.forEach(m => { const a = new T.Mesh(planeG, h), b = lampBeam(new T.Mesh(W.cones.geometry, c)); a.position.set(0, 4, -3.24); a.scale.setScalar(2.1); b.position.set(0, .1, -3); b.scale.set(.85, .97, .5); m.add(a, b); });
 }
+/* портрети героїв для депо: малюємо справжню модель один раз і зберігаємо картинку */
+const PIC = {};
+function heroPic(k) {
+  if (PIC[k]) return PIC[k]; const n = 168, h = makeHero(HEROES[k].c, k), rt = new T.WebGLRenderTarget(n, n, { stencilBuffer: true, encoding: T.LinearEncoding }), c = new T.PerspectiveCamera(24, 1, .5, 60), cc = R.getClearColor(new T.Color()), ca = R.getClearAlpha(), bg = W.s.background, d = new Uint8Array(n * n * 4), au = R.shadowMap.autoUpdate, hl = UU.hl.value.y;
+  try {
+    fitHero(h, { multi: 0, dmg: 0, rate: 0, chain: 0, fix: 0, heart: 0, legs: 0 }); h.anim(0, 'idle'); h.g.position.set(0, 300, 0); h.g.rotation.y = .42; W.s.add(h.g); c.position.set(0, 301.45, 4.1); c.lookAt(0, 301.36, 0); c.updateMatrixWorld(); W.s.background = null; W.sky.visible = false; UU.hl.value.y = 0; R.shadowMap.autoUpdate = false; R.setClearColor(0, 0); R.setRenderTarget(rt); R.clear(); R.render(W.s, c); R.readRenderTargetPixels(rt, 0, 0, n, n, d);
+    const e = document.createElement('canvas'); e.width = e.height = n; const x = e.getContext('2d'), im = x.createImageData(n, n); for (let y = 0; y < n; y++) for (let i = 0; i < n * 4; i++) { const v = d[(n - 1 - y) * n * 4 + i]; im.data[y * n * 4 + i] = i % 4 === 3 ? v : 255 * Math.min(1, Math.pow(v / 255, 1 / 2.2) * 1.04); } x.putImageData(im, 0, 0); PIC[k] = e.toDataURL();
+  } catch (e) { PIC[k] = ''; }
+  R.setRenderTarget(null); R.setClearColor(cc, ca); W.s.background = bg; W.sky.visible = true; UU.hl.value.y = hl; R.shadowMap.autoUpdate = au; W.s.remove(h.g); rt.dispose(); return PIC[k];
+}

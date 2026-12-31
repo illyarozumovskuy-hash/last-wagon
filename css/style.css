@@ -105,3 +105,6 @@ button.go{background:var(--coral);color:#fff;box-shadow:0 4px 0 #9d2a1c}
 #goods .cm .ci{flex:none;width:100%;justify-content:flex-start}#goods .cm .ci i{width:auto;height:auto}#goods .cm .ci svg{flex:none}#goods .cm small{letter-spacing:0;color:var(--ink);opacity:.75;font-size:13px}
 @media(max-width:620px){#shop.dvs{grid-template-columns:1fr 1fr}#shop.dvs button{padding:6px 8px}#shop.dvs button>svg{width:22px;height:22px}}
 #storm{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 72% at 50% 52%,rgba(196,126,66,.1) 30%,rgba(170,98,48,.55) 78%,rgba(120,64,34,.82) 100%)}#storm[hidden]{display:none}
+
+#goods.hs{padding-top:46px}#goods.hs button{position:relative}#goods .hp{position:absolute;right:4px;top:-42px;width:92px;height:92px;pointer-events:none;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}
+#goods.hs b{position:relative;z-index:1}@media(orientation:portrait){#goods .hp{width:78px;height:78px;top:-40px;right:0}}

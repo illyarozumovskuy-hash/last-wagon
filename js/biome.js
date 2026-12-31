@@ -12,7 +12,11 @@ function stepBiome(dt, v) {
       g.city = Math.max(2.8, 6.6 - g.st * .25) / (net.on ? 1.35 : 1) * rnd(.8, 1.2); const w = pick([g, net.mate].filter(Boolean)), z = spawn(pick(['walk', 'walk', 'jump', ...(g.st > 4 ? ['iron'] : [])])), x = clamp(w.x + rnd(-5, 5), tail() + .5, LOCO - 2.3); z.p.set(x + rnd(-1.5, 3), 5.4, -8.5); leap(z, x, rnd(-.7, .7), 1.35, .85, .9);
     }
   }
-  const lg = g.zs.find(z => z.t === 'log' && z.hp > 0); if (lg && !lg.said) { lg.said = 1; toast('Колода на колії! Підбіжи до паровоза й розстріляй її. Гудок теж б’є', 3600); beep(260, .5, 'sawtooth', .07, 180); }
+  const lg = g.zs.find(z => z.t === 'log' && z.hp > 0); if (lg && !lg.said) { lg.said = 1; toast('Колода на колії! Біжи до паровоза, герой почне з неї. Гудок теж б’є', 3600); beep(260, .5, 'sawtooth', .07, 180); }
+  if (lg) {   // стрілка над колодою; уперся в неї — паровоз сам потроху трощить, тож застрягнути назавжди не можна
+    if (!lg.ar) { lg.ar = one(G.cone, '#ffc53d', [0, 0, 0], [.42, .75, .42], [Math.PI, 0, 0], lg.m.g, GLOW); } lg.ar.position.y = 3 + Math.sin(g.t * 6) * .22;
+    if (blocked() && ride) { if ((lg.gr = (lg.gr || 0) - dt) < 0) { lg.gr = .16; burst(W.s, V(LOCO + 5, .8, rnd(-1.2, 1.2)), ['#d9b07a', '#7a5138', '#ffd36b'], 3, 3.5); g.shake = Math.max(g.shake, .06); beep(70 + Math.random() * 30, .1, 'sawtooth', .05, 45); } lg.m.g.rotation.x = Math.sin(g.t * 34) * .02; if (!guest()) { lg.hp -= lg.mx * dt / BAL.ram; if (lg.hp <= 0) { lg.hp = .001; hurtZ(lg, 1, 0); } } }
+  }
   /* буря: видно й стріляти можна лише поблизу */
   const on = play && W.b === 2 && g.phase === 'ride' && STORMS.some(q => g.leg > q[0] && g.leg < q[1]), s0 = WX.s; WX.s = lerp(WX.s, on ? 1 : 0, 1 - Math.exp(-dt * 1.1)); if (on && s0 < .05 && WX.s >= .05) { toast('Піщана буря! Стріляти можна лише зблизька', 3200); beep(140, 1.6, 'sawtooth', .05, 90); }
   const F = W.s.fog, d = cam.position.distanceTo(V(cv.x, 2, 0)); const gust = .85 + .15 * Math.sin(g.t * 1.7) * Math.sin(g.t * .63 + 1); F.near = lerp(34, d - 1.5, WX.s); F.far = lerp(95, d + 10, WX.s); if (WX.s > .01) { F.color.lerp(COL('#c9854a'), WX.s * .92); W.sun.intensity *= 1 - .45 * WX.s; W.hemi.intensity *= 1 - .18 * WX.s; } stepStorm(dt, v, WX.s * (1 - RD.dk), gust);
