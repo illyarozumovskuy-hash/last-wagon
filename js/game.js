@@ -65,8 +65,9 @@ function hurtZ(z, d, chain) {
 const shotC = () => lvl('dmg') > 4 ? '#f0a08a' : lvl('dmg') > 2 ? '#f5b070' : '#ffd48a';
 const hid = z => z.st === 'perch' || z.st === 'drop' && !isBoss(z), aimed = z => alive(z) && !hid(z);   // не влучити, доки зомбі не ступив на наш дах
 const logIn = (w, r) => g.zs.some(z => z.t === 'log' && alive(z) && Math.hypot(z.p.x - w.x, z.p.z - w.z) - 4 < r * vis());   // колода в межах пострілу
-function fire(from, n, dmg, range = BAL.range, kd = 'hero', h = null) {
-  const col = kd === 'help' ? '#d8e6b0' : lvl('chain') && kd === 'hero' && !lvl('dmg') ? '#b8dcea' : shotC(), c = g.zs.filter(aimed).map(z => [z, Math.hypot(z.p.x - from.x, z.p.z - from.z) - (z.t === 'log' ? 4 : 0)]).filter(q => q[1] < range * vis()).sort((a, b) => (b[0].t === 'log') - (a[0].t === 'log') || a[1] - b[1] + (a[0].st === 'roof' ? -4 : 0) - (b[0].st === 'roof' ? -4 : 0)).slice(0, n);
+function fire(from, n, dmg, range = BAL.range, kd = 'hero', h = null) {   // кого б'ємо першим: колода, зомбі впритул на даху, бос, решта за відстанню
+  const first = z => z.t === 'log' ? 3 : z.st === 'roof' && !isBoss(z) && Math.hypot(z.p.x - from.x, z.p.z - from.z) < 1.9 ? 2 : isBoss(z) ? 1 : 0;
+  const col = kd === 'help' ? '#d8e6b0' : lvl('chain') && kd === 'hero' && !lvl('dmg') ? '#b8dcea' : shotC(), c = g.zs.filter(aimed).map(z => [z, Math.hypot(z.p.x - from.x, z.p.z - from.z) - (z.t === 'log' ? 4 : 0)]).filter(q => q[1] < range * vis()).sort((a, b) => first(b[0]) - first(a[0]) || a[1] - b[1] + (a[0].st === 'roof' ? -4 : 0) - (b[0].st === 'roof' ? -4 : 0)).slice(0, n);
   c.forEach(([z]) => { const m = shotMesh(kd, col, kd === 'help' ? 1 : 1 + lvl('dmg') * .09); m.position.copy(h ? muzzle(h, Math.atan2(c[0][0].p.x - from.x, c[0][0].p.z - from.z), from.x, from.z) : from); W.s.add(m); g.shots.push({ m, z, d: dmg, l: 1, c: col }); }); return c[0] && c[0][0];
 }
 function hornFx() { buzz(30); g.shake = .35; beep(330, .8, 'sawtooth', .13, 300); beep(415, .8, 'sawtooth', .11, 380); g.puff = 1; [0, 130, 260].slice(0, 1 + Math.max(1, lvl('horn'))).forEach(q => setTimeout(() => ring(V((tail() + LOCO) / 2, 1.2, 0), '#ffe98a', 13, .7), q)); }
@@ -77,7 +78,7 @@ function loseCar(c) {
   const i = g.cars.indexOf(c), on = Math.abs(g.x - c.x) < CAR / 2; g.cars.splice(i, 1); c.burn = 0; c.v = 0; c.vz = Math.random() < .5 ? -1 : 1; g.lost.push(c); c.pad.visible = false; if (c.coal) c.coal.visible = false; g.shake = .8; buzz([70, 40, 110]); beep(110, .7, 'sawtooth', .16, 40); burst(W.s, V(c.x, 2.5, 0), ['#ff8a2b', '#ffd36b', '#3a1f3d'], 46, 7);
   if (on) g.x = c.x + CAR / 2 + .7; g.zs.forEach(z => { if (z.car === c) { if (g.cars.length) leave(z); else z.st = 'out'; } }); { const n = carGone(c); toast(g.cars.length ? (g.cars.length > 1 ? 'Вагон злетів із колії' : 'Лишився останній вагон!') + unpaid(n) + bye() : ''); } if (!g.cars.length) lose('Останній вагон утрачено');
 }
-function lose(why, net2) { if (g.over || (guest() && !net2)) return; g.over = .01; g.why = why; const m = Math.round(g.score); g.duo = net.on; { const a = addRun({ p: m, d: g.duo, h: g.hired, st: g.st }); g.rec = a.rec; g.place = a.at; } quest('score', m, 1); S.qw = 0; g.nuts = nutsFor(m); S.nuts += g.nuts; if (!g.duo && !DEV) dropTrip(); if (!g.duo) S.runs = [...S.runs, m].sort((a, b) => b - a).slice(0, 5); save(); tune([330, 262, 196]); setTimeout(() => overUI(why, m), 1300); }
+function lose(why, net2) { if (g.over || (guest() && !net2)) return; g.over = .01; g.why = why; const m = Math.round(g.score); g.duo = net.on || g.co ? 1 : 0; { const a = addRun({ p: m, d: g.duo, h: g.hired, st: g.st }); g.rec = a.rec; g.place = a.at; } quest('score', m, 1); S.qw = 0; g.nuts = nutsFor(m); S.nuts += g.nuts; if (!DEV && !guest()) dropTrip(g.co ? DUO : TRIP); if (!g.duo) S.runs = [...S.runs, m].sort((a, b) => b - a).slice(0, 5); save(); tune([330, 262, 196]); setTimeout(() => overUI(why, m), 1300); }
 function step(dt) {
   if (DV.god) { g.hp = g.max; g.heat = Math.max(g.heat, 50); g.cars.forEach(c => { c.hp = c.mx; c.burn = 0; }); }
   g.t += dt; const ride = g.phase === 'ride' && !g.over, cold = g.heat <= 0;
