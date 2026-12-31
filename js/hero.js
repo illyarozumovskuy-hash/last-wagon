@@ -36,11 +36,15 @@ function makeHero(col = ['#f0503c', '#ffc53d'], kind = 'driver') {
       if (m === 'dash') { b.rotation.x = 1.15; b.position.y = .35; arms.forEach((a, i) => a.rotation.x = -2.9); legs.forEach((l, i) => l.rotation.x = .2 * (i ? 1 : -1)); }
       if (m === 'sit') { b.position.y = -.32; legs.forEach(l => l.rotation.x = -1.4); arms.forEach(a => a.rotation.x = -.7 + Math.sin(t * 1.7) * .05); }
 if (m === 'throw') { arms[1].rotation.x = -1.5 + Math.sin(t * 13) * .75; arms[1].rotation.z = -.35; if (!aim) arms[0].rotation.set(-1.15 + Math.sin(t * 13) * .55, 0, .5); b.rotation.x = .12 + Math.sin(t * 13) * .08; }
+      if (m === 'kick') {   // замах, удар ногою вперед, повернення; удар припадає на кінець третини
+        const c = ((this.kp || 0) * 3) % 1, a = this.kf > 0 ? 1 : c < .22 ? 1 - c / .22 : 0, u = this.kf > 0 ? 0 : c < .22 ? 0 : c < .72 ? (c - .22) / .5 : 1 - (c - .72) / .28, h = this.kf > 0 ? 1 : Math.max(a, c > .72 ? (c - .72) / .28 : 0);
+        legs[1].rotation.x = .95 * u - 1.65 * h; legs[0].rotation.x = -.12 * u + .28 * h; b.rotation.x = .2 * u - .42 * h; b.position.z = -.12 * u + .24 * h; b.position.y = .05 * h; arms.forEach((q, i) => q.rotation.set(-.5 * u + .8 * h, 0, (i ? 1 : -1) * (.6 + .75 * h)));
+      }
       if (m === 'joy') { b.position.y = Math.abs(Math.sin(t * 6)) * .4; arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * 2.6); }
-      tool.fix.visible = m === 'throw' && job === 'fix'; tool.coal.visible = m === 'throw' && job === 'coal'; gun.visible = m !== 'throw' || aim > 0;
+      tool.fix.visible = m === 'throw' && job === 'fix'; tool.coal.visible = m === 'throw' && job === 'coal'; gun.visible = m !== 'kick' && (m !== 'throw' || aim > 0);
       const dt = clamp(t - lt0, 0, .1); lt0 = t; ak = lerp(ak, aim > 0 ? 1 : 0, 1 - Math.exp(-dt * 16));   // плавно підняти або опустити
-      gun.rotation.x = lerp(.62, Math.PI / 2, ak); if (ak < .99 && m !== 'throw') { arms[0].rotation.x = lerp(arms[0].rotation.x * .35 - .12, arms[0].rotation.x, ak); }   // у спокої зброя збоку, дулом уперед і вниз
-      if (ak > .01) { const kick = aim > .25 ? (aim - .25) * 1.6 : 0, R = arms[0].rotation, L = arms[1].rotation, up = -Math.PI / 2 - b.rotation.x; R.x = lerp(R.x, up - kick, ak); R.z = lerp(R.z, .26, ak); if (m !== 'throw') { L.x = lerp(L.x, up + .12 - kick, ak); L.z = lerp(L.z, -.72, ak); } }
+      gun.rotation.x = lerp(.62, Math.PI / 2, ak); if (ak < .99 && m !== 'throw' && m !== 'kick') { arms[0].rotation.x = lerp(arms[0].rotation.x * .35 - .12, arms[0].rotation.x, ak); }   // у спокої зброя збоку, дулом уперед і вниз
+      if (ak > .01 && m !== 'kick') { const kick = aim > .25 ? (aim - .25) * 1.6 : 0, R = arms[0].rotation, L = arms[1].rotation, up = -Math.PI / 2 - b.rotation.x; R.x = lerp(R.x, up - kick, ak); R.z = lerp(R.z, .26, ak); if (m !== 'throw') { L.x = lerp(L.x, up + .12 - kick, ak); L.z = lerp(L.z, -.72, ak); } }
     },
   };
 }

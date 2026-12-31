@@ -147,7 +147,15 @@ function fitHero(h, u) {   // рушниця росте разом з умінн
   h.legs.forEach((p, i) => swap(p, 'fit', b => { for (let q = 0; q < u.legs; q++) b.add(G.sph, q % 2 ? '#ffffff' : '#7fe3ff', [(i ? 1 : -1) * .16, -.36 + q * .09, -.08 - q * .05], [.05, .07, .2], [.5, 0, 0]); if (u.legs) b.add(G.sph, '#7fe3ff', [0, -.43, .06], [.14, .07, .22]); }));
 }
 /* круг, де герой працює: ключ або вугілля */
-function pad(par, c) { const o = new T.Mesh(new T.RingGeometry(.62, .8, 28), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide })); o.rotation.x = -Math.PI / 2; o.position.y = ROOF + .05; par.add(o); return o; }
+const padT = {};
+function padIcon(k) {   // значок усередині круга: ключ, вогонь або стрілка «штовхай»
+  if (padT[k]) return padT[k]; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = x.lineJoin = 'round';
+  if (k === 'plank') { x.lineWidth = 17; [38, 74].forEach(y => { x.beginPath(); x.moveTo(30, y + 26); x.lineTo(64, y - 6); x.lineTo(98, y + 26); x.stroke(); }); }
+  if (k === 'fix') { x.translate(64, 64); x.rotate(.78); x.lineWidth = 19; x.beginPath(); x.moveTo(0, -8); x.lineTo(0, 44); x.stroke(); x.lineWidth = 15; x.beginPath(); x.arc(0, -26, 20, -.75, Math.PI + .75); x.stroke(); }
+  if (k === 'coal') { x.beginPath(); x.moveTo(66, 14); x.bezierCurveTo(74, 40, 104, 54, 100, 84); x.bezierCurveTo(97, 108, 80, 116, 64, 116); x.bezierCurveTo(44, 116, 28, 104, 28, 82); x.bezierCurveTo(28, 64, 42, 58, 44, 42); x.bezierCurveTo(54, 48, 58, 56, 58, 62); x.bezierCurveTo(68, 48, 68, 30, 66, 14); x.fill(); }
+  const t = new T.CanvasTexture(c); t.anisotropy = 4; return padT[k] = t;
+}
+function pad(par, c, k) { const o = new T.Mesh(new T.RingGeometry(.62, .8, 28), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide })); o.rotation.x = -Math.PI / 2; o.position.y = ROOF + .05; if (k) { const i = new T.Mesh(new T.PlaneGeometry(.86, .86), o.material.clone()); i.material.map = padIcon(k); i.onBeforeRender = () => i.material.color.copy(o.material.color); o.add(i); } par.add(o); return o; }
 /* ---- зомбі ---- */
 const zGeo = {};
 function zMesh(t) {

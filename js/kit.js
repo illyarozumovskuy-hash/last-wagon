@@ -19,8 +19,8 @@ const TEX = (() => {
   const h = (a, b, s) => hsh(a, b, s), scr = Array.from({ length: 40 }, (_, i) => [h(i, 1, 9), h(i, 2, 9), .03 + h(i, 3, 9) * .13, (h(i, 4, 9) - .5) * .6, .0012 + h(i, 5, 9) * .0018]);
   return dataTex(TN, (u, v) => {
     const p = Math.floor(v * 6), pv = v * 6 - p, e = Math.abs(pv - .5) * 2, off = h(p, 0, 5), su = (u + off) % 1, cut = Math.abs(su - .5) < .003, kx = h(p, 3, 7), kn = Math.hypot((((su - kx) % 1 + 1) % 1 - .12) * 9, (pv - .5) * 1.6);   // сучок
-    const warp = v + (noi(u, v, 6, 6, 21) - .5) * .02 + Math.exp(-kn * kn * 5) * .02, gr = noi(u, warp, 4, 110, p + 2), fine = noi(u, v, 20, 250, 3);
-    let wood = .52 + (h(p, 0, 1) - .5) * .22 + (gr - .5) * .42 + (fine - .5) * .2 - Math.exp(-kn * kn * 14) * .3; if (gr > .83) wood -= .16; if (e > .94) wood = .08 + (1 - e) * 2; if (cut) wood = .1; const nl = Math.hypot((Math.abs(su - .5) - .02) * 160, (Math.abs(pv - .5) - .3) * 26); if (nl < 1) wood = .2;
+    const warp = v + (noi(u, v, 6, 6, 21) - .5) * .02 + Math.exp(-kn * kn * 5) * .02, gr = noi(u, warp, 4, 72, p + 2), fine = noi(u, v, 20, 250, 3);
+    let wood = .52 + (h(p, 0, 1) - .5) * .22 + (gr - .5) * .42 + (fine - .5) * .09 - Math.exp(-kn * kn * 14) * .3; if (gr > .83) wood -= .16; if (e > .94) wood = .08 + (1 - e) * 2; if (cut) wood = .1; const nl = Math.hypot((Math.abs(su - .5) - .02) * 160, (Math.abs(pv - .5) - .3) * 26); if (nl < 1) wood = .2;
     let met = .5 + (fbm(u, v, 4, 4, 3) - .5) * .16 + (noi(u, v, 180, 180, 8) - .5) * .05; for (const q of scr) { const a = u - q[0], b = v - q[1] - a * q[3]; if (a > 0 && a < q[2] && Math.abs(b) < q[4]) met = .9; }
     const c = cell(u, v, 9, 40), st = .56 + (fbm(u, v, 6, 11, 4) - .5) * .7 + (c[2] - .5) * .16 - clamp(.07 - c[1], 0, .07) * 6;
     const wa = Math.sin(u * TN * .785), wb = Math.sin(v * TN * .785), cl = .5 + (((u * TN / 8 | 0) + (v * TN / 8 | 0)) % 2 ? wa : wb) * .13 + (fbm(u, v, 5, 14, 3) - .5) * .34;
