@@ -77,13 +77,17 @@ function postInit() {
   PP.dn = mk({ t: { value: null }, d: { value: new T.Vector2() } }, 'void main(){vec3 c=texture2D(t,u).rgb*4.;c+=texture2D(t,u+d).rgb+texture2D(t,u-d).rgb+texture2D(t,u+vec2(d.x,-d.y)).rgb+texture2D(t,u+vec2(-d.x,d.y)).rgb;gl_FragColor=vec4(c/8.,1.);}');
   PP.up = mk({ t: { value: null }, d: { value: new T.Vector2() } }, 'void main(){vec3 c=(texture2D(t,u+d*vec2(-2.,0.)).rgb+texture2D(t,u+d*vec2(2.,0.)).rgb+texture2D(t,u+d*vec2(0.,2.)).rgb+texture2D(t,u+d*vec2(0.,-2.)).rgb)+2.*(texture2D(t,u+d).rgb+texture2D(t,u-d).rgb+texture2D(t,u+vec2(d.x,-d.y)).rgb+texture2D(t,u+vec2(-d.x,d.y)).rgb);gl_FragColor=vec4(c/12.,1.);}', { blending: T.AdditiveBlending, transparent: true });
   PP.fi = mk({ t: { value: null }, d: { value: new T.Vector2() }, b: { value: null }, bk: { value: 1 }, sh: { value: PP.g[0] }, hi: { value: PP.g[1] }, sc: { value: new T.Vector2(1.1, .3) }, dk: { value: 0 } }, `uniform sampler2D b;uniform float bk,dk;uniform vec3 sh,hi;uniform vec2 sc;
-void main(){vec3 c=texture2D(t,u).rgb+texture2D(b,u).rgb*bk;c=mix(c,vec3(.72)+.28*(1.-exp(-(c-.72)/.28)),step(vec3(.72),c));
+float L(vec3 c){return sqrt(dot(min(c,vec3(1.)),vec3(.3,.59,.11)));}
+/* згладжування країв (FXAA) */
+vec3 aa(){vec3 m=texture2D(t,u).rgb,n=texture2D(t,u+d*vec2(-1.,-1.)).rgb,e=texture2D(t,u+d*vec2(1.,-1.)).rgb,s=texture2D(t,u+d*vec2(-1.,1.)).rgb,w=texture2D(t,u+d).rgb;float a=L(n),b=L(e),k=L(s),g=L(w),q=L(m),lo=min(q,min(min(a,b),min(k,g))),hi2=max(q,max(max(a,b),max(k,g)));if(hi2-lo<max(.04,hi2*.09))return m;
+vec2 r=vec2(-((a+b)-(k+g)),(a+k)-(b+g));float z=1./(min(abs(r.x),abs(r.y))+max((a+b+k+g)*.03,.008));r=clamp(r*z,-6.,6.)*d;vec3 A=.5*(texture2D(t,u+r*(-1./6.)).rgb+texture2D(t,u+r/6.).rgb),B=A*.5+.25*(texture2D(t,u-r*.5).rgb+texture2D(t,u+r*.5).rgb);float x=L(B);return x<lo||x>hi2?A:B;}
+void main(){vec3 c=aa()+texture2D(b,u).rgb*bk;c=mix(c,vec3(.72)+.28*(1.-exp(-(c-.72)/.28)),step(vec3(.72),c));
 c=LinearTosRGB(vec4(c,1.)).rgb;float l=dot(c,vec3(.299,.587,.114));c*=mix(sh,vec3(1.),smoothstep(0.,.5,l));c*=mix(vec3(1.),hi,smoothstep(.38,.85,l));c=mix(c,c*c*(3.-2.*c),sc.y);l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sc.x);
 vec2 q=u-.5;c*=1.-smoothstep(.32,.95,length(q*vec2(1.,1.1)))*.38;c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.55)-.5)/200.;gl_FragColor=vec4(c,1.);}`);
 }
 function postSize() {
   if (!GFX.post) return; const w = R.domElement.width, h = R.domElement.height, rt = (a, b, x) => new T.WebGLRenderTarget(Math.max(2, a | 0), Math.max(2, b | 0), { type: GFX.ht, ...x });
-  if (PP.rt && PP.rt.width === w && PP.rt.height === h) return; if (PP.rt) [PP.rt, ...PP.b].forEach(r => r.dispose()); PP.rt = rt(w, h, { samples: 4, stencilBuffer: true }); const k = h > 900 ? 3 : 2; PP.b = [1, 2, 4, 8, 16].map(i => rt(w / k / i, h / k / i, { depthBuffer: false }));
+  if (PP.rt && PP.rt.width === w && PP.rt.height === h) return; if (PP.rt) [PP.rt, ...PP.b].forEach(r => r.dispose()); PP.rt = rt(w, h, { stencilBuffer: true }); const k = h > 900 ? 3 : 2; PP.b = [1, 2, 4, 8, 16].map(i => rt(w / k / i, h / k / i, { depthBuffer: false }));
 }
 const pass = (m, src, dst) => { m.uniforms.t.value = src.texture; m.uniforms.d.value.set(1 / src.width, 1 / src.height); PP.q.material = m; R.setRenderTarget(dst); R.render(PP.s, PP.c); };
 function gradeStep(dt) { const G2 = GRADE[W.b], k = 1 - Math.exp(-dt * .8); [0, 1].forEach(i => PP.g[i].lerp(new T.Vector3(...G2[i]), k)); PP.g[2] = lerp(PP.g[2], G2[2], k); PP.g[3] = lerp(PP.g[3], G2[3], k); }
