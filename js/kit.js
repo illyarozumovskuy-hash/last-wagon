@@ -35,6 +35,8 @@ const TEX2 = dataTex(TN, (u, v) => {
 /* спільні для всіх матеріалів значення: небо, фара, світло вікон, сила рельєфу й сяйва */
 const UU = { rim: { value: COL('#9fc4ff') }, skA: { value: COL('#16264f') }, skB: { value: COL('#4b7f8c') }, gnd: { value: COL('#2f5d50') }, bmp: { value: 1 }, glw: { value: 1 }, hl: { value: new T.Vector4(13, 1, 0, 0) }, tt: { value: 0 }, off: { value: 0 } }, RIM = UU.rim;
 const HEADL = 'uniform vec4 hl;float headl(vec3 w){vec2 d=vec2(w.x-hl.x+9.,w.z);float a=abs(d.y)/max(d.x,.1);return hl.y*smoothstep(9.,11.5,d.x)*(1.-smoothstep(12.,40.,d.x))*(1.-smoothstep(.12,.3,a))*(1.-smoothstep(4.,9.,w.y));}\n';
+/* м'які тіні: 9 проб замість 17, на око однаково, а відеокарті легше */
+{ const c = T.ShaderChunk.shadowmap_pars_fragment, a = c.indexOf('shadow = (', c.indexOf('defined( SHADOWMAP_TYPE_PCF )')), e = '( 1.0 / 17.0 );', b = c.indexOf(e, a); if (a > 0 && b > 0) T.ShaderChunk.shadowmap_pars_fragment = c.slice(0, a) + 'shadow = (' + ['dx0,dy0', '0.,dy0', 'dx1,dy0', 'dx0,0.', '0.,0.', 'dx1,0.', 'dx0,dy1', '0.,dy1', 'dx1,dy1'].map(q => `texture2DCompare(shadowMap,shadowCoord.xy+vec2(${q}),shadowCoord.z)`).join('+') + ')/9.;' + c.slice(b + e.length); }
 const MAT = new T.MeshStandardMaterial({ vertexColors: true }), GLOW = new T.MeshBasicMaterial({ vertexColors: true });
 /* PBR: у кожного матеріалу свій рельєф, шорсткість і металевість; подряпини до голого металу, іржа, цегла, хвоя */
 MAT.extensions = { derivatives: true, shaderTextureLOD: true };

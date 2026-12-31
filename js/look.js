@@ -1,7 +1,7 @@
 /* ===== ГРАФІКА =====
    густе оточення одним малюванням, земля з рельєфом і калюжами, дзеркальні відбиття, промені світла, сяйво, кольори як у кіно.
    GFX.q: 0 легка (без усього важкого), 1 телефон, 2 гарна */
-const GFX = { sc: 1, cap: 1, q: 0, post: 0, refl: 0, bloom: 1, inst: new Map(), dirty: true, off: 0, wet: 0, bw: [1, 0, 0, 0] };
+const GFX = { sc: 1, q: 0, post: 0, refl: 0, bloom: 1, inst: new Map(), dirty: true, off: 0, wet: 0, bw: [1, 0, 0, 0] };
 /* ---- 1. Instancing: усі дерева, будинки й скелі ---- */
 const _o = new T.Object3D();
 const INS = new Map();
@@ -151,9 +151,13 @@ function heroPic(k) {
 }
 
 /* стежимо за плавністю: коли кадр не встигає, трохи зменшуємо роздільність самої 3D-картинки (написи лишаються чіткими), згодом пробуємо повернути */
-const FP = { t: 0, n: 0, ok: 0, up: 0 };
+const FP = { t: 0, n: 0, ok: 0, was: 0, a0: 0, lock: 0 };
 function pace(raw) {
-  if (!GFX.post || document.hidden || raw > .25) { FP.t = FP.n = 0; return; } FP.t += raw; if (++FP.n < 40) return; const a = FP.t / FP.n; FP.t = FP.n = 0; const lim = 1 / 53;
-  if (a > lim && GFX.sc > .62) { if (FP.up && performance.now() - FP.up < 5000) GFX.cap = Math.max(.62, GFX.sc - .07); FP.up = 0; FP.ok = 0; GFX.sc = Math.max(.62, GFX.sc - (a > 1 / 40 ? .14 : .07)); postSize(); }
-  else if (a < lim) { if (++FP.ok > 14 && GFX.sc < GFX.cap - .01) { FP.ok = 0; FP.up = performance.now(); GFX.sc = Math.min(GFX.cap, GFX.sc + .07); postSize(); } }
+  if (!GFX.post || document.hidden || raw > .25) { FP.t = FP.n = 0; return; } FP.t += raw; if (++FP.n < 45) return; const a = FP.t / FP.n, now = performance.now(); FP.t = FP.n = 0; if (now < FP.lock) return;
+  const set = v => { GFX.sc = v; postSize(); };
+  if (FP.was) { const w = FP.was; FP.was = 0; if (a > FP.a0 * .93) { set(w); FP.lock = now + 45000; return; } }   // не допомогло: гальмує не картинка, тож повертаємо чіткість
+  if (a > 1 / 53 && GFX.sc > .64) { FP.ok = 0; FP.was = GFX.sc; FP.a0 = a; set(Math.max(.62, GFX.sc - .14)); }
+  else if (a < 1 / 57 && GFX.sc < .99) { if (++FP.ok > 16) { FP.ok = 0; set(Math.min(1, GFX.sc + .07)); } } else FP.ok = 0;
 }
+/* назва відеокарти для налаштувань */
+const gpuName = () => { try { const c = R.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'), n = String(e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); return (n.match(/ANGLE \([^,]*, ([^,(]*(?:\((?:TM|R)\)[^,(]*)*)/) || [0, n])[1].replace(/\((TM|R)\)/g, '').replace(/ Direct3D.*| \(0x.*/, '').trim().slice(0, 48); } catch (e) { return ''; } };
