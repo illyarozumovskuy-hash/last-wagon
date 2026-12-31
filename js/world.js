@@ -153,6 +153,7 @@ function padIcon(k) {   // значок усередині круга: ключ,
   if (padT[k]) return padT[k]; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = x.lineJoin = 'round';
   if (k === 'plank') { x.lineWidth = 17; [38, 74].forEach(y => { x.beginPath(); x.moveTo(30, y + 26); x.lineTo(64, y - 6); x.lineTo(98, y + 26); x.stroke(); }); }
   if (k === 'fix') { x.translate(64, 64); x.rotate(.78); x.lineWidth = 19; x.beginPath(); x.moveTo(0, -8); x.lineTo(0, 44); x.stroke(); x.lineWidth = 15; x.beginPath(); x.arc(0, -26, 20, -.75, Math.PI + .75); x.stroke(); }
+  if (k === 'heal') { x.beginPath(); x.moveTo(64, 108); x.bezierCurveTo(4, 66, 18, 20, 44, 22); x.bezierCurveTo(56, 23, 62, 32, 64, 40); x.bezierCurveTo(66, 32, 72, 23, 84, 22); x.bezierCurveTo(110, 20, 124, 66, 64, 108); x.fill(); }
   if (k === 'coal') { x.beginPath(); x.moveTo(66, 14); x.bezierCurveTo(74, 40, 104, 54, 100, 84); x.bezierCurveTo(97, 108, 80, 116, 64, 116); x.bezierCurveTo(44, 116, 28, 104, 28, 82); x.bezierCurveTo(28, 64, 42, 58, 44, 42); x.bezierCurveTo(54, 48, 58, 56, 58, 62); x.bezierCurveTo(68, 48, 68, 30, 66, 14); x.fill(); }
   const t = new T.CanvasTexture(c); t.anisotropy = 4; return padT[k] = t;
 }

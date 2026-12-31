@@ -45,7 +45,7 @@ function stepGates(e, ride) {
     o.visible = !got && x > -60 && x < LOCO + 60; o.position.x = x; o.b.position.set(0, lerp(5.2, y0 - (q.k ? .1 : 0), dn), q.s * .62); if (q.k) o.b.rotation.y = g.t * 1.6; else o.b.rotation.z = Math.sin(g.t * 5 + q.i) * .05;
     const a = Math.max(tail() - .2, x - (q.k ? 6 : 11)), b = Math.min(LOCO - 1.8, x); o.st.visible = o.visible && b > a + .1; if (o.st.visible) { o.st.position.set(b, ROOF + .1, q.s * .62); o.st.scale.x = b - a; }
     const px = q.px === undefined ? x : q.px; q.px = x; if (guest() && ride && dn >= 1 && !q.k) g.zs.forEach(z => { if (z.st === 'roof' && alive(z) && !isBoss(z) && px >= z.p.x && x < z.p.x && z.p.z * q.s > -.2) quest('beam'); }); if (guest() || !ride || dn < 1) return; const pass = w => px >= w.x && x < w.x;
-    [g, net.mate].forEach(w => { if (!w || !pass(w)) return; if (q.k) { if (!got && Math.abs(w.z - q.s * .62) < .85) { e.got = (e.got || 0) | 1 << q.i; const b = 3 + (g.st >> 1); g.scrap += b; g.score += b * 5 * g.mult; } } else if (w.z * q.s > -.2) { hit(w); burst(W.s, V(w.x, ROOF + 1, w.z), ['#f0503c', '#fff1d6'], 10, 4); beep(130, .25, 'square', .12, 60); } });
+    team().forEach(w => { if (!pass(w)) return; if (q.k) { if (!got && Math.abs(w.z - q.s * .62) < .85) { e.got = (e.got || 0) | 1 << q.i; const b = 3 + (g.st >> 1); g.scrap += b; g.score += b * 5 * g.mult; } } else if (w.z * q.s > -.2) { hit(w); burst(W.s, V(w.x, ROOF + 1, w.z), ['#f0503c', '#fff1d6'], 10, 4); beep(130, .25, 'square', .12, 60); } });
     if (!q.k) g.zs.forEach(z => { if (z.st === 'roof' && alive(z) && !isBoss(z) && px >= z.p.x && x < z.p.x && z.p.z * q.s > -.2) { quest('beam'); hurtZ(z, 1e9, 0); g.shake = Math.max(g.shake, .12); beep(150, .2, 'square', .1, 60); if (!g.tipB) { g.tipB = 1; toast('Балка збила зомбі! Заманюй їх під удар', 2600); } } });
   });
 }
@@ -69,7 +69,7 @@ function stepPlanks(e, f, dt, ride) {
       o.visible = t < 2.8; const u = q.gd || t; o.position.set(q.fx, Math.max(.15, y), RZ + 1.35 - 7.5 * u); o.m.rotation.x = q.gd ? 0 : -u * 7.4; o.rotation.y = -u * 1.7; o.m.rotation.z = q.gd ? 0 : u * 2.2 * (q.i % 2 ? 1 : -1);
     } else { o.visible = ri > 0 && f < .885; o.rotation.y = 0; o.position.set(tx + q.jo * rnd(-.06, .06), ROOF + .06 - 3.7 * (1 - ri), lerp(RZ + .72, RZ + 1.35, Math.min(1, q.dn * 2.5)) - .22 * q.jo - (q.n || 0) * .07); o.m.rotation.x = -1.5 * (1 - q.dn ** 2) - .2 * q.jo; o.m.rotation.z = (q.n || 0) * .05 * (q.i % 2 ? 1 : -1); }
     const on = plankOn(q) && ride; o.pad.visible = on; if (!on) return; o.pad.position.set(x, ROOF + .06, .3); o.arc.geometry.setDrawRange(0, Math.round(q.k * 48) * 6); o.pad.scale.setScalar(1 + Math.sin(g.t * 6) * .06); let w = 0;
-    [[g, Math.hypot(IN.x, IN.y) > .3], [net.mate, net.mate && net.mate.mv]].forEach(([p, mv]) => { if (p && !mv && Math.abs(p.x - x) < 1) { w = 1; if (p === g) near = q; else { g.mkick = 1; if (p.h) p.h.kp = q.k; } } }); q.k = clamp(q.k + (w ? dt : -dt * .5) / KICK, 0, 1); const n = Math.min(3, Math.floor(q.k * 3 + .001)); if (n > (q.n || 0) && w) { q.jo = 1; beep(120 - n * 14, .16, 'square', .13, 50); burst(W.s, V(x, ROOF + .15, -1.15), ['#a07048', '#d9b07a', '#6a4a30'], 6 + n * 4, 3 + n); g.shake = Math.max(g.shake, .08 + n * .04); if (near === q) { buzz(18); hero.kf = .1; if (n > 2) g.kend = .28; } } q.n = n;
+    [[g, Math.hypot(IN.x, IN.y) > .3], [net.mate, net.mate && net.mate.mv]].forEach(([p, mv]) => { if (p && !mv && !p.down && Math.abs(p.x - x) < 1) { w = 1; if (p === g) near = q; else { g.mkick = 1; if (p.h) p.h.kp = q.k; } } }); q.k = clamp(q.k + (w ? dt : -dt * .5) / KICK, 0, 1); const n = Math.min(3, Math.floor(q.k * 3 + .001)); if (n > (q.n || 0) && w) { q.jo = 1; beep(120 - n * 14, .16, 'square', .13, 50); burst(W.s, V(x, ROOF + .15, -1.15), ['#a07048', '#d9b07a', '#6a4a30'], 6 + n * 4, 3 + n); g.shake = Math.max(g.shake, .08 + n * .04); if (near === q) { buzz(18); hero.kf = .1; if (n > 2) g.kend = .28; } } q.n = n;
     if (q.k >= 1 && !guest()) { e.got = (e.got || 0) | 1 << q.i; const b = 4 + g.st; if (near === q) toast(`Трап скинуто! +${b} брухту`, 1500); g.scrap += b; g.score += b * 5 * g.mult; buzz(30); g.shake = .2; }
   }); return near;
 }
@@ -80,7 +80,7 @@ function mark(x, z, r, t, k = 0, x0 = 0, z0 = 0, id = 0) {
   const o = new T.Group(), a = new T.Mesh(markG.r, markM.r), d = new T.Mesh(markG.d, markM.d); a.scale.setScalar(r); o.add(a, d); o.rotation.x = -Math.PI / 2; o.position.set(x, ROOF + .09, z); W.s.add(o); const m = { id: id || (g.mid = (g.mid || 0) + 1), x, z, r, T: t, t: 0, k, x0, z0, g: o, d };
   if (k) { m.rock = new T.Mesh(G.ico, partM.rock = partM.rock || new T.MeshLambertMaterial({ color: '#8d86a6' })); m.rock.scale.setScalar(.5); m.rock.castShadow = true; W.s.add(m.rock); } g.marks.push(m); return m;
 }
-const near2 = (x, z, r) => [g, net.mate, ...g.help].filter(w => w && (w === g || !w.r || w.hp > 0) && Math.hypot(w.x - x, w.z - z) < r);
+const near2 = (x, z, r) => [g, net.mate, ...g.help].filter(w => w && !w.down && (w === g || !w.r || w.hp > 0) && Math.hypot(w.x - x, w.z - z) < r);
 function stepMarks(dt) {
   g.marks = g.marks.filter(m => {
     m.t += dt; const k = Math.min(1, m.t / m.T); m.d.scale.setScalar(Math.max(.02, m.r * k)); m.g.visible = k < .7 || (g.t * 16 | 0) % 2 === 0;
@@ -120,18 +120,18 @@ function stepRoad(dt, v) {
   if (e && g.phase === 'ride' && g.leg > e.a - 130) {
     const E = EVENTS[e.k], x = LOCO + 5 + (e.a - g.leg) * per; if (e.x === undefined || !guest() || Math.abs(x - e.x) > 8) e.x = x; else e.x = lerp(e.x - v * dt, x, Math.min(1, dt * 3)); e.x1 = e.x + E.len * per; e.on = 1; const f = (g.leg - e.a) / E.len;
     if (!e.said) { e.said = 1; toast(E.say, 3400); beep(330, .5, 'sawtooth', .07, 260); if (e.k === 'raid') beep(220, 1, 'sawtooth', .08, 200); }
-    if (f > 0 && e.hp === undefined) e.hp = g.hp; if (f > 0) e.hp = Math.max(e.hp, g.hp);
+    if (f > 0 && e.hp === undefined) e.hp = teamHp(); if (f > 0) e.hp = Math.max(e.hp, teamHp());
     if (e.k === 'tunnel') { kt = Math.ceil((e.x1 - e.x) / MODW); dk = clamp((Math.min(e.x1, LOCO) - Math.max(e.x, tail())) / (LOCO - tail()), 0, 1); for (let i = 0; i < RD.tun.length; i++) RD.tun[i].position.x = e.x + MODW / 2 + i * MODW; e.x1 = e.x + kt * MODW; RD.port[0].position.x = e.x; RD.port[1].position.x = e.x1; stepGates(e, ride); }
     else { kr = Math.ceil((e.x1 - e.x) / MODW) + 2; for (let i = 0; i < RD.rail.length; i++) { RD.rail[i].position.set(e.x + MODW / 2 + i * MODW, 0, RZ); } const mid = (Math.max(tail(), LOCO - 30) + LOCO) / 2 - 3, a = clamp(f / .2, 0, 1), b = clamp((f - .84) / .16, 0, 1); e.dx = -60 * (1 - a) ** 2 - 66 * b * b + Math.sin(g.t * .9) * .7; e.rx = mid + e.dx; RD.train.position.x = e.rx; RD.train.position.y = Math.sin(g.t * 11) * .03; RD.train.rotation.x = Math.sin(g.t * 6) * .01; g.kick = stepPlanks(e, f, dt, ride); }
     if (ride && !guest()) {
-      const T0 = () => pick(['walk', 'walk', 'fast', 'jump', 'jump', ...(g.st > 4 ? ['fat'] : [])]), team = [g, net.mate].filter(Boolean), aim = () => pick(team), gap = Math.max(.5, 1.12 - g.st * .06) / (net.on ? 1.35 : 1) * rnd(.8, 1.2);
+      const T0 = () => pick(['walk', 'walk', 'fast', 'jump', 'jump', ...(g.st > 4 ? ['fat'] : [])]), aim = () => pick(team()), gap = Math.max(.5, 1.12 - g.st * .06) / (net.on ? 1.35 : 1) * rnd(.8, 1.2);
       if (e.k === 'tunnel') { const w = aim(); if ((e.cd = (e.cd === undefined ? .4 : e.cd) - dt) < 0 && w.x > e.x + 3 && w.x < e.x1 - 6 && (e.n = (e.n || 0) + 1) < 26 && g.zs.length < 42) { e.cd = gap * (g.st < 3 ? 1.9 : g.st < 6 ? 1.5 : 1.2); const z = spawn(pick(['walk', 'jump', 'fast', ...(g.st > 2 ? ['iron', 'iron'] : []), ...(g.st > 5 ? ['fat'] : [])])), x = clamp(w.x + (Math.random() < .45 ? rnd(-.8, .8) : rnd(-5, 5)), tail() + .5, LOCO - 2.3), q = rnd(-.8, .8); z.p.set(x, 6.3, q); leap(z, x, q, 1.05, .85, 0); } }
       else { if (e.left === undefined) { e.left = Math.min(30, 11 + g.st * 2); e.pop = 0; } const up = g.zs.filter(q => q.st === 'perch' && alive(q)).length;
         if (e.left > 0 && f < .78 && up < 6 && g.zs.length < 40 && (e.pop -= dt) < 0) { e.pop = f < .1 ? 0 : .5; e.left--; const z = spawn(T0()); z.hp = z.mx = z.hp * .75; z.st = 'perch'; z.off = rnd(-10, 8); z.p.set(e.rx + z.off, ROOF, RZ + rnd(-.6, .6)); if (f > .1) burst(W.s, z.p.clone(), '#6d6685', 4, 2); }   // вилазять із люків, доки не скінчаться
         e.pk.forEach(q => { if (plankOn(q) && f < .8 && (q.cd -= dt) < 0) { q.cd = gap * 1.25; const z = g.zs.filter(o => o.st === 'perch' && alive(o) && o.pl === undefined).sort((a, b) => Math.abs(a.p.x - q.x) - Math.abs(b.p.x - q.x))[0]; if (z) z.pl = q.i; } });
         g.zs.forEach(z => { if (z.st !== 'perch' || z.pl === undefined) return; const q = e.pk[z.pl]; if (!q || !plankOn(q)) { z.pl = undefined; return; } const d = q.x - z.p.x; z.off += clamp(d, -7 * dt, 7 * dt); if (Math.abs(d) < .3) leap(z, q.x, -.8, .6, .5, 0); }); }
     }
-    if (f > 1 && !e.end) { e.end = 1; if (g.hp >= e.hp && ride) { quest('clean'); const b = 12 + g.st * 2; if (!guest()) { g.scrap += b; g.score += b * 4 * g.mult; } toast(`Без жодної подряпини! +${b} брухту`, 2600); tune([523, 659, 784]); } }
+    if (f > 1 && !e.end) { e.end = 1; if (teamHp() >= e.hp && ride) { quest('clean'); const b = 12 + g.st * 2; if (!guest()) { g.scrap += b; g.score += b * 4 * g.mult; } toast(`Без жодної подряпини! +${b} брухту`, 2600); tune([523, 659, 784]); } }
     if (e.x1 < Math.max(-78, tail() - 26) && f > 1) { g.zs = g.zs.filter(z => z.st !== 'perch' || (W.s.remove(z.m.g), false)); g.evs.shift(); kt = kr = 0; }
   }
   if (!kr) { g.kick = null; RD.plank.forEach(o => o.visible = o.pad.visible = false); }

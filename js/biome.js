@@ -9,7 +9,7 @@ function stepBiome(dt, v) {
   if (ride && play && !guest() && !g.tut) {
     if (g.logs && g.logs.length && g.leg > g.logs[0] - 60) { g.logs.shift(); const z = spawn('log'); z.car = null; z.st = 'log'; z.p.set(LOCO + 48, 0, 0); z.m.g.position.copy(z.p); }
     if (W.b === 1 && g.leg > 110 && g.leg < 880 && !(g.evs[0] && g.evs[0].on) && (g.city -= dt) < 0) {   // із дахів міста
-      g.city = Math.max(2.8, 6.6 - g.st * .25) / (net.on ? 1.35 : 1) * rnd(.8, 1.2); const w = pick([g, net.mate].filter(Boolean)), z = spawn(pick(['walk', 'walk', 'jump', ...(g.st > 4 ? ['iron'] : [])])), x = clamp(w.x + rnd(-5, 5), tail() + .5, LOCO - 2.3); z.p.set(x + rnd(-1.5, 3), 5.4, -8.5); leap(z, x, rnd(-.7, .7), 1.35, .85, .9);
+      g.city = Math.max(2.8, 6.6 - g.st * .25) / (net.on ? 1.35 : 1) * rnd(.8, 1.2); const w = pick(team()), z = spawn(pick(['walk', 'walk', 'jump', ...(g.st > 4 ? ['iron'] : [])])), x = clamp(w.x + rnd(-5, 5), tail() + .5, LOCO - 2.3); z.p.set(x + rnd(-1.5, 3), 5.4, -8.5); leap(z, x, rnd(-.7, .7), 1.35, .85, .9);
     }
   }
   const lg = g.zs.find(z => z.t === 'log' && z.hp > 0); if (lg && !lg.said) { lg.said = 1; toast('Колода на колії! Біжи до паровоза, герой почне з неї. Гудок теж б’є', 3600); beep(260, .5, 'sawtooth', .07, 180); }
