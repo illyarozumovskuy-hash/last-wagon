@@ -6,7 +6,7 @@ const BAL = {
   maxWagons: 6, duoMany: 1.5, duoHp: 1.32, start: 45, horn: 18, burn: 8, saveAt: .35,        // скільки секунд горить зламаний вагон і до якого рівня його треба полагодити
   riskMany: 1.4, riskHp: 1.25, riskPay: 1.15, mult: 1.5, multStep: .25, multMax: 3,                               // множник очок: небезпечна колія x1.5, далі +0.25 за кожну поспіль
   fare: 9, farePts: 55, hire: 45, hireUp: 30, helpHalf: .5, helpHp: 3, helpDmg: .5, helpUp: 1.13, helpRate: 1.6, helpBoost: 1.3, helpFix: 5, helpCoal: 12,   // пасажири й помічники
-  spawn: .42, spawnUp: .15, hp: 2.6, hpUp: .7, hpPow: 1.15, bitePow: 1.07, late: 1.06, lateFrom: 4, late2: 1.1,             // зомбі: скільки за секунду та наскільки живучі
+  spawn: .42, spawnUp: .15, hp: 2.6, hpUp: .7, hpPow: 1.15, bitePow: 1.07, late: 1.06, lateFrom: 4, late2: 1.1, snowDrain: 1.4, stormVis: .32,             // зомбі: скільки за секунду та наскільки живучі
 };
 const ZOMBIES = {
   walk:  { pay: 3, hp: 1,   sp: 5.2, bite: 3.4, k: 1,    c: '#7fb069', from: 0 },
@@ -14,6 +14,7 @@ const ZOMBIES = {
   jump:  { pay: 4, hp: .9,  sp: 6,   bite: 0,   k: .95,  c: '#c26bb0', from: 1 },   // залазить на дах і йде на героя
   fat:   { pay: 9, hp: 4.5, sp: 3.8, bite: 9,   k: 1.55, c: '#5f8f7a', from: 2 },
   iron:  { pay: 7, hp: 2.3, sp: 4.8, bite: 5,   k: 1.08, c: '#93a86a', from: 4 },   // у відрі й латах
+  log:   { pay: 6, hp: 3.2, sp: 0, bite: 0,    k: 1,    c: '#a07048', from: 99 },   // колода на колії в лісі
   /* боси: щотретя станція, порядок щоразу інший */
   boss:  { pay: 60, hp: 7,   sp: 5, bite: 4.5, k: 3.1, c: '#8a5a9e', from: 99, boss: 1, n: 'Велетень', say: 'Ззаду велетень! Бережи останній вагон' },
   toss:  { pay: 60, hp: 5.5, sp: 5, bite: 0,   k: 2.5, c: '#6f8f5a', from: 99, boss: 1, n: 'Каменяр', say: 'Каменяр! Тікай із червоних кіл' },
@@ -26,10 +27,10 @@ const EVENTS = {
   raid:   { len: 330, say: 'Чужий потяг! Стань біля трапа, щоб скинути його' },
 };
 const BIOMES = [
-  { n: 'Нічний ліс',    top: '#16264f', bot: '#4b7f8c', ground: '#2f5d50', light: '#cfe0ff' },
-  { n: 'Мертве місто',  top: '#241a45', bot: '#a8577a', ground: '#4a4560', light: '#ffd9e6' },
-  { n: 'Світанкова пустеля', top: '#5a5aa8', bot: '#ffb27a', ground: '#c98a5a', light: '#ffe6c4' },
-  { n: 'Снігові гори',  top: '#1d3b66', bot: '#a9d3e6', ground: '#b7cddd', light: '#eef7ff' },
+  { n: 'Нічний ліс', tip: 'на колії лежать колоди',   top: '#16264f', bot: '#4b7f8c', ground: '#2f5d50', light: '#cfe0ff' },
+  { n: 'Мертве місто', tip: 'зомбі стрибають із дахів', top: '#241a45', bot: '#a8577a', ground: '#4a4560', light: '#ffd9e6' },
+  { n: 'Світанкова пустеля', tip: 'налітають піщані бурі', top: '#5a5aa8', bot: '#ffb27a', ground: '#c98a5a', light: '#ffe6c4' },
+  { n: 'Снігові гори', tip: 'топка холоне швидше', top: '#1d3b66', bot: '#a9d3e6', ground: '#b7cddd', light: '#eef7ff' },
 ];
 /* Покращення на станції. max — скільки разів можна взяти */
 const UPS = [

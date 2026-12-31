@@ -59,7 +59,7 @@ function stepRange() {
 /* ---- паровоз «Дракон»: голова на носі повертається до зомбі, а вогонь загинається вздовж потяга ---- */
 const DRG = { x: 1.45, hx: 4.05, hy: 2.28, max: 1.15, i: 0, sw: 0, a: Math.PI / 2, br: 0 };
 function stepDragon(dt, run) {
-  const H = loco.userData.dh, demo = mode === 'depo' && tab === 'loco', R = LOCOS.dragon.range, X = LOCO + DRG.x; if (!H) { rangeRing('drg', 0); return; }
+  const H = loco.userData.dh, demo = mode === 'depo' && tab === 'loco', R = LOCOS.dragon.range * vis(), X = LOCO + DRG.x; if (!H) { rangeRing('drg', 0); return; }
   const n = run ? g.zs.filter(aimed).map(z => [z, Math.hypot(z.p.x - X, z.p.z)]).filter(q => q[1] < R).sort((a, b) => a[1] - b[1]) : []; if ((DRG.sw -= dt) < 0) { DRG.sw = .55; DRG.i++; }
   let to = null; if (n.length) { const z = n[DRG.i % Math.min(3, n.length)][0]; to = V(z.p.x, z.p.y + .8, z.p.z); } else if (demo && g.t % 2.6 < 1.7) { const a = .5 + Math.sin(g.t * 1.2) * .8; to = V(X + 1 + Math.sin(a - .6) * 7, .9, Math.cos(a - .6) * 7); }
   const HX = LOCO + DRG.hx, F = Math.PI / 2; let want = F + Math.sin(g.t * .7) * .12; if (to) { const d = Math.atan2(to.x - HX, to.z) - F; want = F + clamp(Math.atan2(Math.sin(d), Math.cos(d)), -DRG.max, DRG.max); } const df = want - DRG.a; DRG.a += df * Math.min(1, dt * 8); DRG.br = lerp(DRG.br, to ? 1 : 0, Math.min(1, dt * 10));

@@ -50,7 +50,7 @@ const dropHelp = H => { W.s.remove(H.h.g, H.sh); };
 function clearPeople() { if (!g) return; g.help.forEach(dropHelp); g.help = []; g.ride = []; g.wait = []; if (W.folk) W.folk.clear(); }
 /* ---- доїхали ---- */
 function payFares() {
-  g.paid = null; let n = 0, s = 0, q = 0; g.ride.forEach(p => { if (--p.d <= 0) { n++; s += fareOf(p); q += ptsOf(p) * g.mult; } }); g.ride = g.ride.filter(p => p.d > 0); if (n) { g.paid = { n, s, q: Math.round(q) }; if (!guest()) { g.scrap += s; g.score += q; } burst(W.s, V(g.cars[0].x, 2.4, -2.4), ['#ffd36b', '#fff8ec', '#7fe3ff'], 24, 4); }
+  g.paid = null; let n = 0, s = 0, q = 0; g.ride.forEach(p => { if (--p.d <= 0) { n++; s += fareOf(p); q += ptsOf(p) * g.mult; } }); g.ride = g.ride.filter(p => p.d > 0); if (n) { quest('pass', n); g.paid = { n, s, q: Math.round(q) }; if (!guest()) { g.scrap += s; g.score += q; } burst(W.s, V(g.cars[0].x, 2.4, -2.4), ['#ffd36b', '#fff8ec', '#7fe3ff'], 24, 4); }
   drawRide(); g.help.forEach(H => { H.hp = BAL.helpHp; });
 }
 function carGone(c) { const n = g.ride.filter(p => p.car === c.id).length; g.ride = g.ride.filter(p => p.car !== c.id); g.help.forEach(H => { if (Math.abs(H.x - c.x) < CAR / 2) H.x = c.x + CAR / 2 + .8; }); g.left = ''; g.help.filter(H => H.car === c.id).forEach(H => { const o = freeHome(H.r); if (o) H.car = o.id; else { g.left = FOLK[H.ni][0]; dropHelp(H); g.help = g.help.filter(q => q !== H); } }); return n; }

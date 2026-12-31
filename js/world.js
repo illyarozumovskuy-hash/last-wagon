@@ -163,6 +163,7 @@ function pad(par, c) { const o = new T.Mesh(new T.RingGeometry(.62, .8, 28), new
 /* ---- зомбі ---- */
 const zGeo = {};
 function zMesh(t) {
+  if (t === 'log') return logMesh();
   if (!zGeo[t]) { const c = ZOMBIES[t].c, dk = COL(c).multiplyScalar(.62), sh = { walk: '#5a5f8f', fast: '#b5563f', jump: '#3f4a78', fat: '#7a5a3f', boss: '#33284a', toss: '#6b4f3a', slam: '#4a2f4f', hook: '#2f4a63', iron: '#46506a' }[t], w = t === 'fat' || ZOMBIES[t].boss ? 1.5 : 1;
     const sd = COL(sh).multiplyScalar(.7), lc = COL(c).multiplyScalar(1.25), b = new Batch('cloth').add(G.cyl, sh, [0, .8, 0], [.27 * w, .5, .22 * w]).add(G.sph, sh, [0, 1.02, 0], [.3 * w, .13, .23 * w]);
     for (let i = 0; i < 8; i++) { const q = i / 8 * 6.283; b.add(G.box, i % 2 ? sd : sh, [Math.sin(q) * .25 * w, .54 - i % 3 * .03, Math.cos(q) * .2 * w], [.17 * w, .16, .05], [0, q, (i % 3 - 1) * .2]); }   // подертий поділ
