@@ -7,29 +7,66 @@ const G = {
   body: new T.LatheGeometry(new T.SplineCurve([[0, 0], [.42, .03], [.6, .22], [.62, .45], [.53, .72], [.5, .9], [.46, 1.1], [.3, 1.28], [0, 1.35]].map(p => new T.Vector2(...p))).getPoints(16), 20),
 };
 Object.keys(G).forEach(k => { if (G[k].index) G[k] = G[k].toNonIndexed(); });
-/* Одна мала текстура на всю гру: у кожному каналі свій матеріал. R дошки, G фарбований метал, B камінь і листя, A тканина */
+/* Дві текстури на всю гру, у кожному каналі висота свого матеріалу: з неї шейдер робить і колір, і рельєф, і блиск.
+   TEX: R дошки, G фарбований метал, B камінь, A тканина. TEX2: R цегла, G хвоя й листя, B іржа та бруд, A шаруваті скелі */
+const TN = 512, _pr = (() => { const a = new Float32Array(8192); let s = 1234567; for (let i = 0; i < 8192; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; a[i] = s / 0x7fffffff; } return a; })();
+const hsh = (a, b, s) => _pr[(a * 73 + b * 1571 + s * 619) & 8191];
+const noi = (u, v, px, py, s) => { const x = u * px, y = v * py, a = Math.floor(x), b = Math.floor(y); let f = x - a, g = y - b; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a0 = a % px, a1 = (a + 1) % px, b0 = b % py, b1 = (b + 1) % py, p = hsh(a0, b0, s), q = hsh(a0, b1, s); return (p + (hsh(a1, b0, s) - p) * f) * (1 - g) + (q + (hsh(a1, b1, s) - q) * f) * g; };
+const fbm = (u, v, p, s, o = 4) => { let r = 0, a = .5, t = 0; for (let i = 0; i < o; i++) { r += noi(u, v, p << i, p << i, s + i) * a; t += a; a *= .52; } return r / t; };
+const cell = (u, v, n, s) => { const x = u * n, y = v * n, a = Math.floor(x), b = Math.floor(y); let d1 = 9, d2 = 9, id = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const p = (a + i + n) % n, q = (b + j + n) % n, dx = a + i + .15 + hsh(p, q, s) * .7 - x, dy = b + j + .15 + hsh(p, q, s + 1) * .7 - y, d = Math.sqrt(dx * dx + dy * dy); if (d < d1) { d2 = d1; d1 = d; id = hsh(p, q, s + 2); } else if (d < d2) d2 = d; } return [d1, d2 - d1, id]; };
+const dataTex = (n, f, an = 4) => { const d = new Uint8Array(n * n * 4); for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = f(x / n, y / n); for (let i = 0; i < 4; i++) d[o++] = q[i] < 0 ? 0 : q[i] > 1 ? 255 : q[i] * 255; } const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; return t; };
 const TEX = (() => {
-  const n = 256, d = new Uint8Array(n * n * 4), h = (x, y, s) => { const q = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return q - Math.floor(q); };
-  const noise = (u, v, px, py, s) => { const x = u * px, y = v * py, a = Math.floor(x), b = Math.floor(y), f = x - a, g = y - b, k = t => t * t * (3 - 2 * t), w = (i, j) => h((a + i) % px, (b + j) % py, s); return lerp(lerp(w(0, 0), w(1, 0), k(f)), lerp(w(0, 1), w(1, 1), k(f)), k(g)); };
-  const scr = Array.from({ length: 26 }, (_, i) => [h(i, 1, 9), h(i, 2, 9), .03 + h(i, 3, 9) * .09, (h(i, 4, 9) - .5) * .5]);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const u = x / n, v = y / n, o = (y * n + x) * 4, p = Math.floor(v * 6), e = Math.abs(v * 6 - p - .5) * 2, cut = Math.abs(((u + h(p, 0, 5)) % 1) - .5) < .005;
-    let wood = .5 + (h(p, 0, 1) - .5) * .26 + (noise(u, v, 5, 90, p + 2) - .5) * .4 + (noise(u, v, 16, 128, 3) - .5) * .16; if (e > .93 || cut) wood = .12;
-    let met = .5 + (noise(u, v, 4, 4, 4) - .5) * .22 + (noise(u, v, 24, 6, 6) - .5) * .12 + (noise(u, v, 128, 128, 8) - .5) * .05; for (const q of scr) { const a = u - q[0], b = v - q[1] - a * q[3]; if (a > 0 && a < q[2] && Math.abs(b) < .003) met += .2; }
-    const st = .5 + (noise(u, v, 6, 6, 11) - .5) * .4 + (noise(u, v, 18, 18, 12) - .5) * .42 + (noise(u, v, 60, 60, 13) - .5) * .22, cl = .5 + Math.sin(u * 402.1) * .06 + Math.sin(v * 402.1) * .06 + (noise(u, v, 8, 8, 14) - .5) * .22;
-    [wood, met, st, cl].forEach((q, i) => d[o + i] = clamp(q, 0, 1) * 255);
-  }
-  const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const h = (a, b, s) => hsh(a, b, s), scr = Array.from({ length: 40 }, (_, i) => [h(i, 1, 9), h(i, 2, 9), .03 + h(i, 3, 9) * .13, (h(i, 4, 9) - .5) * .6, .0012 + h(i, 5, 9) * .0018]);
+  return dataTex(TN, (u, v) => {
+    const p = Math.floor(v * 6), pv = v * 6 - p, e = Math.abs(pv - .5) * 2, off = h(p, 0, 5), su = (u + off) % 1, cut = Math.abs(su - .5) < .003, kx = h(p, 3, 7), kn = Math.hypot((((su - kx) % 1 + 1) % 1 - .12) * 9, (pv - .5) * 1.6);   // сучок
+    const warp = v + (noi(u, v, 6, 6, 21) - .5) * .02 + Math.exp(-kn * kn * 5) * .02, gr = noi(u, warp, 4, 110, p + 2), fine = noi(u, v, 20, 250, 3);
+    let wood = .52 + (h(p, 0, 1) - .5) * .22 + (gr - .5) * .42 + (fine - .5) * .2 - Math.exp(-kn * kn * 14) * .3; if (gr > .83) wood -= .16; if (e > .94) wood = .08 + (1 - e) * 2; if (cut) wood = .1; const nl = Math.hypot((Math.abs(su - .5) - .02) * 160, (Math.abs(pv - .5) - .3) * 26); if (nl < 1) wood = .2;
+    let met = .5 + (fbm(u, v, 4, 4, 3) - .5) * .16 + (noi(u, v, 180, 180, 8) - .5) * .05; for (const q of scr) { const a = u - q[0], b = v - q[1] - a * q[3]; if (a > 0 && a < q[2] && Math.abs(b) < q[4]) met = .9; }
+    const c = cell(u, v, 9, 40), st = .56 + (fbm(u, v, 6, 11, 4) - .5) * .7 + (c[2] - .5) * .16 - clamp(.07 - c[1], 0, .07) * 6;
+    const wa = Math.sin(u * TN * .785), wb = Math.sin(v * TN * .785), cl = .5 + (((u * TN / 8 | 0) + (v * TN / 8 | 0)) % 2 ? wa : wb) * .13 + (fbm(u, v, 5, 14, 3) - .5) * .34;
+    return [wood, met, st, cl];
+  });
 })();
-const RAMP = (() => { const a = [70, 70, 78, 120, 186, 236, 255, 255], t = new T.DataTexture(new Uint8Array(a.flatMap(v => [v, v, v, 255])), 8, 1, T.RGBAFormat); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; })();
-const MAT = new T.MeshToonMaterial({ vertexColors: true, gradientMap: RAMP }), LAMB = new T.MeshLambertMaterial({ vertexColors: true }), GLOW = new T.MeshBasicMaterial({ vertexColors: true }), RIM = { value: COL('#9fc4ff') };
-/* текстура, світні вікна й контрове світло в одному шейдері */
+const TEX2 = dataTex(TN, (u, v) => {
+  const ro = Math.floor(v * 14), bv = v * 14 - ro, bu = (u * 7 + (ro % 2) * .5) % 7, bc = Math.floor(bu), bx = bu - bc, ed = Math.min(bx * 2, (1 - bx) * 2, bv, 1 - bv); let br = ed < .07 ? .16 : .56 + (hsh(bc, ro, 50) - .5) * .42 + (noi(u, v, 90, 90, 51) - .5) * .22; if (hsh(bc, ro, 52) > .95) br = .22;
+  const nd = noi(u, v, 120, 26, 60), lf = .3 + nd * .45 + (fbm(u, v, 10, 61, 3) - .5) * .7, ru = fbm(u, v, 3, 70, 6), wv = v + (fbm(u, v, 3, 80, 3) - .5) * .12, sr = .5 + (noi(u, (wv % 1 + 1) % 1, 2, 16, 82) - .5) * .7 + (noi(u, (wv % 1 + 1) % 1, 5, 64, 83) - .5) * .35 + (noi(u, v, 70, 70, 84) - .5) * .16;
+  return [br, lf, clamp((ru - .5) * 3 + .5, 0, 1), sr];
+});
+/* спільні для всіх матеріалів значення: небо, фара, світло вікон, сила рельєфу й сяйва */
+const UU = { rim: { value: COL('#9fc4ff') }, skA: { value: COL('#16264f') }, skB: { value: COL('#4b7f8c') }, gnd: { value: COL('#2f5d50') }, bmp: { value: 1 }, glw: { value: 1 }, hl: { value: new T.Vector4(13, 1, 0, 0) }, tt: { value: 0 }, off: { value: 0 } }, RIM = UU.rim;
+const HEADL = 'uniform vec4 hl;float headl(vec3 w){vec2 d=vec2(w.x-hl.x+9.,w.z);float a=abs(d.y)/max(d.x,.1);return hl.y*smoothstep(9.,11.5,d.x)*(1.-smoothstep(12.,40.,d.x))*(1.-smoothstep(.12,.3,a))*(1.-smoothstep(4.,9.,w.y));}\n';
+const MAT = new T.MeshStandardMaterial({ vertexColors: true }), GLOW = new T.MeshBasicMaterial({ vertexColors: true });
+/* PBR: у кожного матеріалу свій рельєф, шорсткість і металевість; подряпини до голого металу, іржа, цегла, хвоя */
+MAT.extensions = { derivatives: true };
 MAT.onBeforeCompile = q => {
-  q.uniforms.tx = { value: TEX }; q.uniforms.rim = RIM;
-  q.vertexShader = 'attribute vec3 tuv;varying vec3 vT;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT=tuv;');
-  q.fragmentShader = 'uniform sampler2D tx;uniform vec3 rim;varying vec3 vT;\n' + q.fragmentShader
-    .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 tq=texture2D(tx,vT.xy);float tk=floor(vT.z+.5);float tv=tk<.5?tq.r:tk<1.5?tq.g:tk<2.5?tq.b:tk<3.5?tq.a:.5;diffuseColor.rgb*=1.+(tv-.5)*(tk<.5?1.35:tk<1.5?.95:tk<2.5?.62:.9);')
-    .replace('#include <output_fragment>', 'if(tk>3.5)outgoingLight=vColor.rgb*(tk>4.5?1.:1.12);else{float fr=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);outgoingLight+=rim*fr*fr*fr*.34*(.35+.65*clamp(normal.y*.5+.5,0.,1.));}\n#include <output_fragment>');
+  Object.assign(q.uniforms, UU, { tx: { value: TEX }, tx2: { value: TEX2 } });
+  q.vertexShader = 'attribute vec3 tuv;varying vec3 vT;varying vec3 vW;varying float vS;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT=tuv;vS=0.;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;vS=(floor(fract(instanceMatrix[3][2]*7.31)*50.)+1.)/51.;\n#endif\nvW=(modelMatrix*wq).xyz;');
+  q.fragmentShader = 'uniform sampler2D tx,tx2;uniform vec3 rim,skA,skB,gnd;uniform float bmp,glw,off;varying vec3 vT;varying vec3 vW;varying float vS;\n' + HEADL + `
+float hq(vec4 a,vec4 b,float k){return k<.5?a.r:k<1.5?a.g:k<2.5?a.b:k<3.5?a.a:k<7.5?b.r:k<8.5?b.g:k<10.5?b.a:.5;}
+float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec3 bump(vec3 sp,vec3 N,vec2 dH,float fd){vec3 sX=dFdx(sp),sY=dFdy(sp),a=cross(sY,N),b=cross(N,sX);float det=dot(sX,a)*fd;return normalize(abs(det)*N-sign(det)*(dH.x*a+dH.y*b));}
+` + q.fragmentShader
+    .replace('#include <color_fragment>', `#include <color_fragment>
+float tk=floor(vT.z+.5),win=0.;vec2 uv0=tk>11.5?vec2(vW.x+off,vW.z+vW.y)*1.5:vT.xy;float pt=smoothstep(.42,.75,dot(vColor.rgb,vec3(.3,.6,.1)));bool lum=tk>3.5&&tk<6.5;vec4 ta=texture2D(tx,uv0),tb=texture2D(tx2,uv0);float tv=hq(ta,tb,tk),wear=texture2D(tx2,vT.xy*.31).b,ro=.85,me=0.,hs=.02;if(tk<.5||(tk>1.5&&tk<2.5))tv=mix(tv,.52,pt*.78);
+if(tk<.5){diffuseColor.rgb*=.42+1.16*tv;ro=.86-.2*tv;hs=.05*(1.-pt*.9);}
+else if(tk<1.5){float sc=smoothstep(.74,.86,tv),ru=smoothstep(.8,.98,wear+(ta.b-.5)*.5);diffuseColor.rgb*=.78+.44*tv;ro=.36+.2*ta.b;me=.25;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.52,.55),sc*.45);me=mix(me,.8,sc);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.085,.04)*(.5+ta.b),ru*.42);ro=mix(ro,.95,ru);me*=1.-ru;hs=.012+.03*ru;if(ru>.05)tv=mix(tv,ta.b,ru);}
+else if(tk<2.5){diffuseColor.rgb*=(.42+1.12*tv)*(1.-.2*pt);hs=.09*(1.-pt*.9);}
+else if(tk<3.5){diffuseColor.rgb*=.5+tv;ro=.95;hs=.014;}
+else if(tk>6.5&&tk<7.5){diffuseColor.rgb*=tv<.25?1.25-tv:.5+.9*tv;diffuseColor.rgb*=.72+.5*wear;hs=.06;}
+else if(tk>7.5&&tk<8.5){diffuseColor.rgb*=.3+1.3*tv;diffuseColor.rgb+=vec3(.05,.045,0.)*tv*tv*vColor.g;ro=.8;hs=.1;}
+else if(tk>8.5&&tk<9.5){vec2 m=vT.xy/.42,c=floor(m/vec2(1.5,1.9)),f=fract(m/vec2(1.5,1.9));float w=step(.24,f.x)*step(f.x,.76)*step(.26,f.y)*step(f.y,.78);diffuseColor.rgb*=.5+.9*tb.r;if(w>.5){float r=h1(c+floor(vS*51.+.5)*1.7);win=step(.62,r);diffuseColor.rgb=win>.5?mix(vec3(1.,.55,.18),vec3(1.,.8,.42),h1(c+3.))*(.55+.45*f.y):vec3(.03,.035,.06);ro=.2;}hs=.04;}
+else if(tk>9.5&&tk<10.5){diffuseColor.rgb*=.4+1.2*tv;ro=.95;hs=.14;}
+else if(tk>11.5){tv=ta.b;diffuseColor.rgb*=.12+1.5*tv;diffuseColor.rgb*=mix(vec3(1.12,1.02,.92),vec3(.9,.96,1.08),texture2D(tx,uv0*.27).b);hs=.05;ro=.9;}
+else if(tk>10.5){diffuseColor.rgb*=.8+.4*ta.b;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.62,.7),smoothstep(.6,.9,wear)*.6);tv=ta.b;ro=.48;hs=.016;}
+if(vS>0.)diffuseColor.rgb*=.8+.4*vS;`)
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=ro;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;')
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if(!lum&&bmp>.5&&win<.5){vec2 dx=dFdx(uv0),dy=dFdy(uv0);float k=tk>8.5&&tk<9.5?7.:tk>10.5?2.:tk;float h0=hq(ta,tb,k);vec2 dH=vec2(hq(texture2D(tx,uv0+dx),texture2D(tx2,uv0+dx),k)-h0,hq(texture2D(tx,uv0+dy),texture2D(tx2,uv0+dy),k)-h0)*hs;normal=bump(-vViewPosition,normal,dH,faceDirection);}`)
+    .replace('#include <output_fragment>', `if(lum)outgoingLight=vColor.rgb*(tk>4.5?1.:1.12*glw);else if(win>.5)outgoingLight=diffuseColor.rgb*1.1*glw;else{
+vec3 vd=normalize(vViewPosition);float fr=1.-clamp(dot(normal,vd),0.,1.);outgoingLight+=rim*fr*fr*fr*.2*(.35+.65*clamp(normal.y*.5+.5,0.,1.));
+vec3 rv=inverseTransformDirection(reflect(-vd,normal),viewMatrix);vec3 sk=mix(skB,skA,smoothstep(.02,.6,rv.y));sk=mix(gnd*.5,sk,smoothstep(-.12,.06,rv.y))+skB*exp(-abs(rv.y-.05)*9.)*.7;float gl=(1.-ro)*(1.-ro);outgoingLight+=sk*mix(vec3(.05),diffuseColor.rgb*1.4+.1,me)*(gl+.5*pow(fr,4.)*(1.-ro))*2.4;
+outgoingLight+=diffuseColor.rgb*vec3(1.,.8,.48)*headl(vW)*1.5;}
+#include <output_fragment>`);
 };
 /* коробка зі знятими фасками: краї ловлять світло */
 const boxes = {};
@@ -43,7 +80,7 @@ function cbox(w, h, d) {
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri(pt([x, y, z], 0), pt([x, y, z], 1), pt([x, y, z], 2));
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return boxes[key] = g;
 }
-const KIND = { wood: 0, metal: 1, stone: 2, cloth: 3, glow: 4, flat: 6 };
+const KIND = { wood: 0, metal: 1, stone: 2, cloth: 3, glow: 4, flat: 6, brick: 7, leaf: 8, facade: 9, rock: 10, skin: 11, gravel: 12 };
 const _e = new T.Euler(), _q = new T.Quaternion();
 /* Batch: додаєш скільки завгодно форм — виходить одна модель */
 class Batch {
@@ -64,7 +101,7 @@ class Batch {
       const p = g.attributes.position, q = g.attributes.normal; nm.getNormalMatrix(m);
       for (let i = 0; i < p.count; i++, o += 3) {
         v.fromBufferAttribute(p, i).applyMatrix4(m).toArray(P, o); v.fromBufferAttribute(q, i).applyMatrix3(nm).normalize().toArray(N, o);
-        const ao = kd > 3 ? 1 : .8 + .2 * clamp(N[o + 1] * .8 + .7, 0, 1); C[o] = c.r * ao; C[o + 1] = c.g * ao; C[o + 2] = c.b * ao;   // знизу темніше
+        const ao = kd > 3 && kd < 7 ? 1 : .8 + .2 * clamp(N[o + 1] * .8 + .7, 0, 1); C[o] = c.r * ao; C[o + 1] = c.g * ao; C[o + 2] = c.b * ao;   // знизу темніше
         if (i % 3 === 2) { const a = o - 6, b = o - 3; e1.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]); e2.set(P[o] - P[a], P[o + 1] - P[a + 1], P[o + 2] - P[a + 2]); e1.cross(e2); const x = Math.abs(e1.x), y = Math.abs(e1.y), z = Math.abs(e1.z), I = y >= x && y >= z ? [0, 2] : x > z ? [2, 1] : [0, 1]; for (const q of [a, b, o]) { U[q] = P[q + I[0]] * .42; U[q + 1] = P[q + I[1]] * .42; U[q + 2] = kd; } }
       }
     }
