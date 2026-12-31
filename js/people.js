@@ -75,12 +75,13 @@ function folkBody(b, p, A, B) {
   if (i === 'flow') { b.as('cloth').add(G.cone, W, [X + .03, .66, .13], [.12, .3, .12], [Math.PI - .25, 0, 0]).as('leaf'); for (let q = 0; q < 5; q++) b.add(G.lo, '#4f9a4a', [X + .03 + Math.cos(q * 1.26) * .1, .79, .17 + Math.sin(q * 1.26) * .1], .055); b.as('flat'); for (let q = 0; q < 8; q++) b.add(G.lo, ['#f0503c', '#ffd36b', '#f28db0', '#ffffff'][q % 4], [X + .03 + Math.cos(q * 2.4) * .1 * (q ? 1 : 0), .85 + q % 2 * .04, .18 + Math.sin(q * 2.4) * .1 * (q ? 1 : 0)], .055); }
 }
 function folk(p) {
-  const key = p.ni + p.r + p.ci, [A, B] = FC[p.ci], L = LOOKS[p.ni] || LOOKS[0], sl = L.o === 'dress' || L.o === 'vest' ? '#fff3e0' : A, skin = L.s || '#f6cba6'; if (!fGeo[key]) { const b = new Batch('cloth'); folkBody(b, p, A, B); folkHead(b, p, 1.4); fGeo[key] = b.build().geometry; }
+  const key = p.ni + p.r + p.ci, [A, B] = FC[p.ci], L = LOOKS[p.ni] || LOOKS[0], sl = L.o === 'dress' || L.o === 'vest' ? '#fff3e0' : A, skin = L.s || '#f6cba6'; if (!fGeo[key]) { LOD(.12, () => { const b = new Batch('cloth'); folkBody(b, p, A, B); folkHead(b, p, 1.4); fGeo[key] = b.build().geometry; }); }
   const ak = 'a' + p.ni + p.ci; if (!fGeo[ak]) { const b = new Batch('cloth').add(G.sph, sl, [0, 0, 0], .1).add(G.cyl, sl, [0, .17, 0], [L.o === 'dress' ? .092 : .078, .34, .082]).add(G.cyl, L.o === 'dress' ? '#d8432f' : B, [0, .33, 0], [.086, .05, .086]).as('skin').add(G.sph, skin, [0, .42, 0], [.07, .075, .045]).add(G.sph, skin, [-.07, .405, .01], [.03, .045, .028], [0, 0, .7]);[-1, 0, 1].forEach(i => b.add(G.sph, skin, [i * .04, .5, 0], [.022, .05, .024], [0, 0, -i * .2])); fGeo[ak] = b.build().geometry; }
   const o = new T.Group(), m = new T.Mesh(fGeo[key], MAT), a = new T.Mesh(fGeo[ak], MAT); m.castShadow = a.castShadow = m.receiveShadow = true; a.position.set(.26, 1.0, 0); o.add(m, a); o.arm = a; return o;
 }
 function bust(p) { const k = 'b' + p.ni + p.r; if (!fGeo[k]) { const b = new Batch(); folkHead(b, p, 0); fGeo[k] = b.build().geometry; } return new T.Mesh(fGeo[k], MAT); }
-function drawWait() { if (!W.folk) { W.folk = new T.Group(); W.plat.add(W.folk); } W.folk.clear(); g.wait.forEach(p => { p.o = folk(p); p.o.position.set(FX[p.s], 1.12, -3.7); W.folk.add(p.o); }); }
+function drawWait() { if (!W.folk) { W.folk = new T.Group(); W.plat.add(W.folk); } W.folk.clear(); g.wait.forEach(p => p.o = null); }
+function nextFolk() { const p = g.wait.find(p => !p.o); if (p && W.folk) { p.o = folk(p); p.o.position.set(FX[p.s], 1.12, -3.7); W.folk.add(p.o); } }   // по одній людині за кадр
 function drawRide() { g.cars.forEach(c => { const l = g.ride.filter(p => p.car === c.id), k = l.map(p => p.id).join(); if (k === (c.rk || '')) return; c.rk = k; if (c.rg) c.g.remove(c.rg); c.rg = new T.Group(); c.g.add(c.rg); l.forEach((p, i) => { const m = bust(p); m.scale.setScalar(1.05); m.position.set(i ? 1.1 : -1.1, 2.06, 1.27); c.rg.add(m); }); }); }
 /* ---- хто чекає на наступній станції ---- */
 function genPeople() {
@@ -111,7 +112,7 @@ const unpaid = n => n ? `. ${n > 1 ? 'Пасажири зістрибнули й
 const manned = c => g.help.some(H => H.r === 'shot' && H.hp > 0 && H.car === c.id && Math.abs(H.x - c.x) < CAR / 2);
 function hitHelp(H) { if (H.inv > 0 || H.hp <= 0) return; H.hp--; H.inv = 1.6; burst(W.s, V(H.x, ROOF + 1, H.z), '#fff8ec', 6, 2.5); beep(240, .2, 'sawtooth', .07, 110); if (H.hp <= 0) toast(`${FOLK[H.ni][0]} перепочине до станції`, 2600); }
 function stepPeople(dt, run, dock) {
-  g.wait.forEach((p, i) => { if (!p.o) return; { const w = (g.t * .45 + i * .37) % 1 < .62 ? 1 : 0; p.wv = lerp(p.wv || 0, w, Math.min(1, dt * 7)); p.o.position.y = 1.12 + Math.abs(Math.sin(g.t * 5 + i * 2)) * .07 * p.wv; p.o.arm.rotation.z = lerp(-2.75, -.5 + Math.sin(g.t * 11 + i) * .4, p.wv); p.o.rotation.z = Math.sin(g.t * 2 + i) * .02; } p.o.rotation.y = Math.sin(g.t * .8 + i) * .25; });
+  nextFolk(); g.wait.forEach((p, i) => { if (!p.o) return; { const w = (g.t * .45 + i * .37) % 1 < .62 ? 1 : 0; p.wv = lerp(p.wv || 0, w, Math.min(1, dt * 7)); p.o.position.y = 1.12 + Math.abs(Math.sin(g.t * 5 + i * 2)) * .07 * p.wv; p.o.arm.rotation.z = lerp(-2.75, -.5 + Math.sin(g.t * 11 + i) * .4, p.wv); p.o.rotation.z = Math.sin(g.t * 2 + i) * .02; } p.o.rotation.y = Math.sin(g.t * .8 + i) * .25; });
   g.help.forEach((H, i) => {
     const c = g.cars.find(q => q.id === H.car) || g.cars[g.cars.length - 1]; if (!c) return; H.car = c.id; H.inv -= dt; H.cd -= dt; H.at -= dt; H.wt -= dt; let job = '', mv = 0; const down = H.hp <= 0;
     if (!down && (run || dock)) {

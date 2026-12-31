@@ -10,8 +10,8 @@ function buildWorld() {
   W.gm = groundMat(); { const g = new T.Mesh(new T.PlaneGeometry(400, 260, 40, 26), W.gm); g.rotation.x = -Math.PI / 2; g.position.y = -.02; g.receiveShadow = true; s.add(g); W.gmesh = g; }
   W.tm = new T.MeshLambertMaterial({ color: BIOMES[0].ground }); W.tuft = tufts(); s.add(W.tuft);
   const r = new Batch('gravel'); r.add(G.box, '#6d6660', [0, 0, 0], [240, .14, 3.5]).add(G.box, '#575157', [0, -.02, 0], [240, .1, 4.6]).as('metal');[-.85, .85].forEach(z => r.add(G.box, '#77818c', [0, .24, z], [240, .1, .22]).add(G.box, '#d3dde4', [0, .33, z], [240, .1, .11])); const rm = r.build(MAT, s); rm.castShadow = false;
-  const sl = new Batch('wood'); for (let i = 0; i < 100; i++) { const x = i * 1.6 - 80; sl.add(G.box, i % 1 ? '#6b4a3a' : '#69483a', [x, .13, 0], [.55, .16, 2.9]); [-.85, .85].forEach(z => sl.as('metal').add(G.box, '#4a4550', [x, .22, z], [.3, .05, .42]).as('wood')); sl.as('stone'); for (let q = 0; q < 7; q++) { const a = q * 2.39, z = Math.sin(a * 3.1) * 1.95; sl.add(G.ico, q % 2 ? '#8b8480' : '#595459', [x + .45 + (q * .618 % 1) * .75, .08, z], [.13 + q % 3 * .03, .1, .12]); } sl.as('wood'); } W.sleepers = sl.build(MAT, s); W.sleepers.castShadow = false;
-  { const k = scenery(); W.kinds = k.near; W.fark = k.far; }
+  Batch.lod = 1; const sl = new Batch('wood'); for (let i = 0; i < 100; i++) { const x = i * 1.6 - 80; sl.add(G.box, i % 1 ? '#6b4a3a' : '#69483a', [x, .13, 0], [.55, .16, 2.9]); [-.85, .85].forEach(z => sl.as('metal').add(G.box, '#4a4550', [x, .22, z], [.3, .05, .42]).as('wood')); sl.as('stone'); for (let q = 0; q < 7; q++) { const a = q * 2.39, z = Math.sin(a * 3.1) * 1.95; sl.add(G.ico, q % 2 ? '#8b8480' : '#595459', [x + .45 + (q * .618 % 1) * .75, .08, z], [.13 + q % 3 * .03, .1, .12]); } sl.as('wood'); } W.sleepers = sl.build(MAT, s); Batch.lod = 0; W.sleepers.castShadow = false;
+  { const k = LOD(.42, scenery); W.kinds = k.near; W.fark = k.far; }
   for (let i = 0; i < 250; i++) { const m = new T.Object3D(), t = rnd(.86, 1.14); m.tint = COL('#fff').setRGB(t * rnd(.94, 1.06), t, t * rnd(.94, 1.06)); m.userData = { far: i >= 64 ? 2 : i % 4 === 0 ? 1 : 0 }; W.props.push(m); m.position.x = (i < 64 ? i / 64 : (i * .618) % 1) * 150 - 75; place(m, i % 3 ? -1 : 1); }
   lookInit(s);
   { const b = new Batch('stone').add(G.box, '#8a8596', [0, .5, -4.6], [30, 1, 4]).add(G.box, '#a39daf', [0, 1.04, -4.6], [30.2, .14, 4.2]).as('metal').add(G.box, '#ffc53d', [0, 1.12, -2.85], [30, .05, .26]).as('wood').add(G.box, '#6d5a7e', [0, 3, -5.6], [12, 4, 1.6]).add(G.box, '#4a3a58', [0, 1.4, -4.78], [12.1, .7, .1]).as('metal').add(G.box, '#f0503c', [0, 5.3, -5], [13.5, .3, 3.6]).add(G.box, '#c23c30', [0, 5.08, -3.24], [13.5, .3, .1]);
@@ -40,8 +40,8 @@ const CARC = ['#c4473d', '#2f7f8f', '#d18a35', '#6b5aa0', '#4c8a55'];
 /* колеса крутяться: одна форма на всі осі */
 const wGeo = {};
 function axles(g, xs, r, c) {
-  const k = r + c, q = wGeo[k] = wGeo[k] || (() => { const b = new Batch(), pi = Math.PI / 2;[-1, 1].forEach(z => { b.add(G.cyl, '#8f9aa5', [0, 0, z * .95], [r, .2, r], [pi, 0, 0]).add(G.cyl, '#241a2e', [0, 0, z * .99], [r * .84, .2, r * .84], [pi, 0, 0]).add(G.cyl, c, [0, 0, z * 1.07], [r * .26, .12, r * .26], [pi, 0, 0]); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; b.add(G.box, c, [Math.cos(a) * r * .5, Math.sin(a) * r * .5, z * 1.05], [r * .74, r * .15, .1], [0, 0, a]); } }); b.add(G.cyl, '#3a3148', [0, 0, 0], [.09, 1.9, .09], [pi, 0, 0]); return b.build().geometry; })();
-  g.userData.wh = (g.userData.wh || []).concat(xs.map(x => { const m = new T.Mesh(q, MAT); m.castShadow = m.receiveShadow = true; m.position.set(x, r + .33, 0); m.userData.r = r; g.add(m); return m; }));
+  const k = r + c, q = wGeo[k] = wGeo[k] || LOD(.3, () => { const b = new Batch(), pi = Math.PI / 2;[-1, 1].forEach(z => { b.add(G.cyl, '#8f9aa5', [0, 0, z * .95], [r, .2, r], [pi, 0, 0]).add(G.cyl, '#241a2e', [0, 0, z * .99], [r * .84, .2, r * .84], [pi, 0, 0]).add(G.cyl, c, [0, 0, z * 1.07], [r * .26, .12, r * .26], [pi, 0, 0]); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; b.add(G.box, c, [Math.cos(a) * r * .5, Math.sin(a) * r * .5, z * 1.05], [r * .74, r * .15, .1], [0, 0, a]); } }); b.add(G.cyl, '#3a3148', [0, 0, 0], [.09, 1.9, .09], [pi, 0, 0]); return b.build().geometry; });
+  g.userData.wh = (g.userData.wh || []).concat(xs.map(x => { const m = new T.Mesh(q, MAT); m.castShadow = m.receiveShadow = true; m.position.set(x, r + .33, 0); m.userData.r = r; g.add(m); return auto(m); }));
 }
 function spin(g, d) { const w = g.userData; w.wh.forEach(m => m.rotation.z -= d / m.userData.r); if (w.rod) { const a = w.wh[0].rotation.z, k = .22; w.rod.forEach((m, i) => m.position.set(Math.cos(a + i * 1.57) * k, Math.sin(a + i * 1.57) * k, 0)); } }
 /* ---- «Дракон»: ніс паровоза це голова; профіль у площині x (уперед), y (угору) ---- */
@@ -89,7 +89,8 @@ function makeLoco(kind) {
   if (kind === 'dragon') dragonLoco(b, g);
   b.build(MAT, g); W.lamp = lampBeam(new T.Mesh(new T.CylinderGeometry(.2, 3, 15, 26, 1, true), beamMat('#ffe0a0', .16))); W.lamp.rotation.z = Math.PI / 2; W.lamp.position.set(kind === 'dragon' ? 13.4 : 11.2, 2.4, 0); g.add(W.lamp); W.fire = one(G.sph, '#ff8a2b', [-1.52, 1.62, 1.1], [.3, .3, .12], undefined, g, GLOW); return g;
 }
-function makeCar(i, type) {
+const makeCar = (i, type) => LOD(.15, () => makeCar0(i, type));
+function makeCar0(i, type) {
   const g = new T.Group(), b = new Batch(), pi = Math.PI / 2, c = type === 'armor' ? '#6f7f8c' : type === 'coal' ? '#6a4a40' : CARC[i % 5], D = COL(c).multiplyScalar(.72), H = COL(c).multiplyScalar(1.22), cream = '#ffe9c4', dk = '#3a1f3d'; axles(g, [-2.25, -1.25, 1.25, 2.25], .42, '#8f5a4a');
   b.add(G.box, dk, [0, 1.06, 0], [6.1, .24, 2.1]);[-1, 1].forEach(z => { [-1.75, 1.75].forEach(x => { b.add(G.box, '#57415f', [x, .8, z * 1.17], [1.7, .16, .1]);[-.5, .5].forEach(q => b.add(G.box, '#7a6488', [x + q, .76, z * 1.24], [.26, .3, .1])); }); b.add(G.box, '#57415f', [0, .82, z * .9], [1.1, .34, .4]); });
   b.as(type === 'armor' ? 'metal' : 'wood').add(G.box, c, [0, 1.85, 0], [5.9, 1.45, 2.3]).as('metal').add(G.box, D, [0, 1.24, 0], [5.94, .16, 2.38]).add(G.box, cream, [0, 1.62, 0], [5.93, .07, 2.36]).add(G.box, H, [0, 2.47, 0], [5.93, .1, 2.37]);[-2.93, 2.93].forEach(x => { [-1, 1].forEach(z => b.add(G.box, D, [x, 1.85, z * 1.13], [.18, 1.45, .16])); b.as('wood').add(G.box, D, [x, 1.75, 0], [.12, 1.2, .8]).as('metal'); });
@@ -158,7 +159,8 @@ function padIcon(k) {   // значок усередині круга: ключ,
 function pad(par, c, k) { const o = new T.Mesh(new T.RingGeometry(.62, .8, 28), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide })); o.rotation.x = -Math.PI / 2; o.position.y = ROOF + .05; if (k) { const i = new T.Mesh(new T.PlaneGeometry(.86, .86), o.material.clone()); i.material.map = padIcon(k); i.onBeforeRender = () => i.material.color.copy(o.material.color); o.add(i); } par.add(o); return o; }
 /* ---- зомбі ---- */
 const zGeo = {};
-function zMesh(t) {
+const zMesh = t => LOD(.29, () => zMesh0(t));
+function zMesh0(t) {
   if (t === 'log') return logMesh();
   if (!zGeo[t]) { const c = ZOMBIES[t].c, dk = COL(c).multiplyScalar(.62), sh = { walk: '#5a5f8f', fast: '#b5563f', jump: '#3f4a78', fat: '#7a5a3f', boss: '#33284a', toss: '#6b4f3a', slam: '#4a2f4f', hook: '#2f4a63', iron: '#46506a' }[t], w = t === 'fat' || ZOMBIES[t].boss ? 1.5 : 1;
     const sd = COL(sh).multiplyScalar(.7), lc = COL(c).multiplyScalar(1.25), b = new Batch('cloth').add(G.cyl, sh, [0, .8, 0], [.27 * w, .5, .22 * w]).add(G.sph, sh, [0, 1.02, 0], [.3 * w, .13, .23 * w]);
@@ -175,7 +177,7 @@ function zMesh(t) {
     if (t === 'fat') b.as('skin').add(G.sph, c, [0, .74, .14], [.3, .2, .24]);
     const L = () => new Batch('cloth').add(G.cyl, '#4a4468', [0, -.2, 0], [.105 * w, .42, .105 * w]).add(G.box, '#6a6390', [0, -.2, .1 * w], [.09, .1, .03]).as('metal').add(G.sph, '#2b1730', [0, -.45, .05], [.125, .09, .19]).add(G.cyl, '#3f2645', [0, -.38, 0], [.12 * w, .07, .12 * w]).build().geometry;
     const A = new Batch('cloth');[-1, 1].forEach(x => { const y = x > 0 ? .04 : 0; A.as('cloth').add(G.cyl, sh, [x * .3 * w, y, .14], [.1, .26, .1], [1.5, 0, 0]).as('skin').add(G.cyl, c, [x * .3 * w, y, .38], [.075, .34, .075], [1.5, 0, 0]).add(G.sph, lc, [x * .3 * w, y, .6], [.1, .08, .1]);[-1, 0, 1].forEach(f => A.add(G.cyl, lc, [x * .3 * w + f * .06, y - .02, .7], [.025, .13, .025], [1.8, 0, 0])); }); zGeo[t] = [b.build().geometry, L(), A.build().geometry]; }
-  const g = new T.Group(), q = zGeo[t]; g.add(new T.Mesh(q[0], MAT)); const legs = [-.13, .13].map(x => { const m = new T.Mesh(q[1], MAT); m.position.set(x, .5, 0); g.add(m); return m; }), arm = new T.Mesh(q[2], MAT); arm.position.y = 1; g.add(arm); g.children.forEach(m => m.castShadow = m.receiveShadow = true); g.scale.setScalar(ZOMBIES[t].k); return { g, legs, arm };
+  const g = new T.Group(), q = zGeo[t]; g.add(new T.Mesh(q[0], MAT)); const legs = [-.13, .13].map(x => { const m = new T.Mesh(q[1], MAT); m.position.set(x, .5, 0); g.add(m); return m; }), arm = new T.Mesh(q[2], MAT); arm.position.y = 1; g.add(arm); g.children.forEach(auto); g.scale.setScalar(ZOMBIES[t].k); return { g, legs, arm };
 }
 
 /* ---- дим: м'які клуби, освітлені з одного боку. Усі разом малюються за один раз ---- */

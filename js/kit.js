@@ -3,7 +3,7 @@ const T = THREE; T.ColorManagement.legacyMode = false;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), COL = c => new T.Color(c), clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp;
 const G = {
   sph: new T.SphereGeometry(1, 16, 11), lo: new T.SphereGeometry(1, 9, 6), ico: new T.IcosahedronGeometry(1, 0), cone: new T.ConeGeometry(1, 1, 9), spk: new T.ConeGeometry(1, 1, 5, 1, true),
-  box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 16), disc: new T.CircleGeometry(1, 20),
+  box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 16), disc: new T.CircleGeometry(1, 20), cl: new T.CylinderGeometry(1, 1, 1, 8),
   body: new T.LatheGeometry(new T.SplineCurve([[0, 0], [.42, .03], [.6, .22], [.62, .45], [.53, .72], [.5, .9], [.46, 1.1], [.3, 1.28], [0, 1.35]].map(p => new T.Vector2(...p))).getPoints(16), 20),
 };
 Object.keys(G).forEach(k => { if (G[k].index) G[k] = G[k].toNonIndexed(); });
@@ -37,7 +37,7 @@ const UU = { rim: { value: COL('#9fc4ff') }, skA: { value: COL('#16264f') }, skB
 const HEADL = 'uniform vec4 hl;float headl(vec3 w){vec2 d=vec2(w.x-hl.x+9.,w.z);float a=abs(d.y)/max(d.x,.1);return hl.y*smoothstep(9.,11.5,d.x)*(1.-smoothstep(12.,40.,d.x))*(1.-smoothstep(.12,.3,a))*(1.-smoothstep(4.,9.,w.y));}\n';
 const MAT = new T.MeshStandardMaterial({ vertexColors: true }), GLOW = new T.MeshBasicMaterial({ vertexColors: true });
 /* PBR: у кожного матеріалу свій рельєф, шорсткість і металевість; подряпини до голого металу, іржа, цегла, хвоя */
-MAT.extensions = { derivatives: true };
+MAT.extensions = { derivatives: true, shaderTextureLOD: true };
 MAT.onBeforeCompile = q => {
   Object.assign(q.uniforms, UU, { tx: { value: TEX }, tx2: { value: TEX2 } });
   q.vertexShader = 'attribute vec3 tuv;varying vec3 vT;varying vec3 vW;varying float vS;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT=tuv;vS=0.;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;vS=(floor(fract(instanceMatrix[3][2]*7.31)*50.)+1.)/51.;\n#endif\nvW=(modelMatrix*wq).xyz;');
@@ -58,16 +58,23 @@ else if(tk>8.5&&tk<9.5){vec2 m=vT.xy/.42,c=floor(m/vec2(1.5,1.9)),f=fract(m/vec2
 else if(tk>9.5&&tk<10.5){diffuseColor.rgb*=.4+1.2*tv;ro=.95;hs=.14;}
 else if(tk>11.5){tv=ta.b;diffuseColor.rgb*=.12+1.5*tv;diffuseColor.rgb*=mix(vec3(1.12,1.02,.92),vec3(.9,.96,1.08),texture2D(tx,uv0*.27).b);hs=.05;ro=.9;}
 else if(tk>10.5){diffuseColor.rgb*=.8+.4*ta.b;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.62,.7),smoothstep(.6,.9,wear)*.6);tv=ta.b;ro=.48;hs=.016;}
-if(vS>0.)diffuseColor.rgb*=.8+.4*vS;`)
+
+#ifndef NOVAR
+if(vS>0.)diffuseColor.rgb*=.8+.4*vS;
+#endif
+`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=ro;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-if(!lum&&bmp>.5&&win<.5){vec2 dx=dFdx(uv0),dy=dFdy(uv0);float k=tk>8.5&&tk<9.5?7.:tk>10.5?2.:tk;float h0=hq(ta,tb,k);vec2 dH=vec2(hq(texture2D(tx,uv0+dx),texture2D(tx2,uv0+dx),k)-h0,hq(texture2D(tx,uv0+dy),texture2D(tx2,uv0+dy),k)-h0)*hs;normal=bump(-vViewPosition,normal,dH,faceDirection);}`)
+vec2 dx=dFdx(uv0),dy=dFdy(uv0);if(!lum&&bmp>.5&&win<.5&&vViewPosition.z<44.){float k=tk>8.5&&tk<9.5?7.:tk>10.5?2.:tk;float h0=hq(ta,tb,k);vec4 gx,gy;if(k>6.5){gx=texture2DGradEXT(tx2,uv0+dx,dx,dy);gy=texture2DGradEXT(tx2,uv0+dy,dx,dy);}else{gx=texture2DGradEXT(tx,uv0+dx,dx,dy);gy=texture2DGradEXT(tx,uv0+dy,dx,dy);}vec2 dH=vec2(hq(gx,gx,k)-h0,hq(gy,gy,k)-h0)*hs;normal=bump(-vViewPosition,normal,dH,faceDirection);}`)
     .replace('#include <output_fragment>', `if(lum)outgoingLight=vColor.rgb*(tk>4.5?1.:1.12*glw);else if(win>.5)outgoingLight=diffuseColor.rgb*1.1*glw;else{
 vec3 vd=normalize(vViewPosition);float fr=1.-clamp(dot(normal,vd),0.,1.);outgoingLight+=rim*fr*fr*fr*.2*(.35+.65*clamp(normal.y*.5+.5,0.,1.));
 vec3 rv=inverseTransformDirection(reflect(-vd,normal),viewMatrix);vec3 sk=mix(skB,skA,smoothstep(.02,.6,rv.y));sk=mix(gnd*.5,sk,smoothstep(-.12,.06,rv.y))+skB*exp(-abs(rv.y-.05)*9.)*.7;float gl=(1.-ro)*(1.-ro);outgoingLight+=sk*mix(vec3(.05),diffuseColor.rgb*1.4+.1,me)*(gl+.5*pow(fr,4.)*(1.-ro))*2.4;
 outgoingLight+=diffuseColor.rgb*vec3(1.,.8,.48)*headl(vW)*1.5;}
 #include <output_fragment>`);
 };
+/* однакові деталі, що рухаються (зомбі, колеса), теж малюємо гуртом: сама модель невидима, її місце щокадру йде в спільну */
+const MATA = MAT.clone(); MATA.defines = { ...MATA.defines, NOVAR: 1 }; MATA.onBeforeCompile = MAT.onBeforeCompile; MATA.extensions = MAT.extensions;
+const AUTO = new Set(), auto = m => { m.layers.mask = 0; AUTO.add(m); return m; };
 /* коробка зі знятими фасками: краї ловлять світло */
 const boxes = {};
 function cbox(w, h, d) {
@@ -80,6 +87,7 @@ function cbox(w, h, d) {
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri(pt([x, y, z], 0), pt([x, y, z], 1), pt([x, y, z], 2));
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return boxes[key] = g;
 }
+const PBOX = G.box.clone(), LOD = (v, f) => { const o = Batch.lod; Batch.lod = v; try { return f(); } finally { Batch.lod = o; } };
 const KIND = { wood: 0, metal: 1, stone: 2, cloth: 3, glow: 4, flat: 6, brick: 7, leaf: 8, facade: 9, rock: 10, skin: 11, gravel: 12 };
 const _e = new T.Euler(), _q = new T.Quaternion();
 /* Batch: додаєш скільки завгодно форм — виходить одна модель */
@@ -88,6 +96,7 @@ class Batch {
   as(k) { this.k = k; return this; }   // матеріал для наступних форм
   at(x, y, z, k = 1, ry = 0) { this.base = new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), typeof k === 'number' ? V(k, k, k) : V(...k)); return this; }
   add(g, c, p, s = 1, r = [0, 0, 0], shear = 0) {
+    if (Batch.lod) { const q = typeof s === 'number' ? [s, s, s] : s, L = Batch.lod; if (g === G.sph && Math.max(...q) < L) g = G.lo; else if (g === G.cyl && Math.max(q[0], q[2]) < L * .55) g = G.cl; else if (g === G.box && Math.min(...q) < L * .45) g = PBOX; }   // дрібне здалеку не потребує багато трикутників
     if (g === G.box) { const q = typeof s === 'number' ? [s, s, s] : s; g = cbox(...q.map(Math.abs)); s = 1; }
     const m = new T.Matrix4().compose(V(...p), _q.setFromEuler(_e.set(...r)), typeof s === 'number' ? V(s, s, s) : V(...s));
     if (shear) { const h = new T.Matrix4(); h.elements[9] = shear; h.elements[13] = -shear * p[2]; m.premultiply(h); }
