@@ -5,14 +5,15 @@ const BAL = {
   station: 1000, meters: 25,                               // метрів між станціями, метрів за секунду на повному ходу
   maxWagons: 6, duoMany: 1.5, duoHp: 1.32, start: 45, horn: 18, burn: 8, saveAt: .35,        // скільки секунд горить зламаний вагон і до якого рівня його треба полагодити
   riskMany: 1.4, riskHp: 1.25, riskPay: 1.15, mult: 1.5, multStep: .25, multMax: 3,                               // множник очок: небезпечна колія x1.5, далі +0.25 за кожну поспіль
-  fare: 9, farePts: 55, hire: 45, helpHp: 3, helpDmg: .5, helpUp: 1.13, helpRate: 1.6, helpBoost: 1.3, helpFix: 5, helpCoal: 12,   // пасажири й помічники
-  spawn: .42, spawnUp: .15, hp: 2.6, hpUp: .7, hpPow: 1.15, bitePow: 1.07,             // зомбі: скільки за секунду та наскільки живучі
+  fare: 9, farePts: 55, hire: 45, hireUp: 30, helpHalf: .5, helpHp: 3, helpDmg: .5, helpUp: 1.13, helpRate: 1.6, helpBoost: 1.3, helpFix: 5, helpCoal: 12,   // пасажири й помічники
+  spawn: .42, spawnUp: .15, hp: 2.6, hpUp: .7, hpPow: 1.15, bitePow: 1.07, late: 1.06, lateFrom: 4,             // зомбі: скільки за секунду та наскільки живучі
 };
 const ZOMBIES = {
   walk:  { pay: 3, hp: 1,   sp: 5.2, bite: 3.4, k: 1,    c: '#7fb069', from: 0 },
   fast:  { pay: 3, hp: .6,  sp: 9,   bite: 2.6, k: .85,  c: '#b6d94c', from: 1 },
   jump:  { pay: 4, hp: .9,  sp: 6,   bite: 0,   k: .95,  c: '#c26bb0', from: 1 },   // залазить на дах і йде на героя
   fat:   { pay: 9, hp: 4.5, sp: 3.8, bite: 9,   k: 1.55, c: '#5f8f7a', from: 2 },
+  iron:  { pay: 7, hp: 2.3, sp: 4.8, bite: 5,   k: 1.08, c: '#93a86a', from: 4 },   // у відрі й латах
   /* боси: щотретя станція, порядок щоразу інший */
   boss:  { pay: 60, hp: 7,   sp: 5, bite: 4.5, k: 3.1, c: '#8a5a9e', from: 99, boss: 1, n: 'Велетень', say: 'Ззаду велетень! Бережи останній вагон' },
   toss:  { pay: 60, hp: 5.5, sp: 5, bite: 0,   k: 2.5, c: '#6f8f5a', from: 99, boss: 1, n: 'Каменяр', say: 'Каменяр! Тікай із червоних кіл' },
@@ -21,7 +22,7 @@ const ZOMBIES = {
 };
 /* Події в дорозі: len — довжина в метрах */
 const EVENTS = {
-  tunnel: { len: 220, say: 'Попереду тунель! Зомбі падають зі стелі, тікай із червоних кіл' },
+  tunnel: { len: 260, say: 'Тунель! Ухиляйся від балок і лови ящики' },
   raid:   { len: 260, say: 'Чужий потяг наздоганяє! Стріляй, поки не перестрибнули' },
 };
 const BIOMES = [
@@ -53,7 +54,7 @@ const wagonPrice = (t, n) => WAGONS[t].price + 35 * (n - 1);
 /* ===== ПРИЛАДИ на дах: рівні 1–3, кожен рівень x1.6 сили ===== */
 const DEVICES = {
   turret: { n: 'Турель',     d: 'стріляє далеко, по одному',      price: 40, range: 8.5, dmg: .85, cd: .5 },
-  flame:  { n: 'Вогнемет',   d: 'палить усіх поруч',               price: 55, range: 3.7, dmg: .5,  cd: .22 },
+  flame:  { n: 'Вогнемет',   d: 'палить усіх поруч',               price: 55, range: 4.4, dmg: .5,  cd: .22 },
   tesla:  { n: 'Котушка',    d: 'струм б’є одразу трьох',          price: 70, range: 6.5, dmg: 1.5, cd: 1.5 },
   gun:    { n: 'Гармата',    d: 'повільна, вибух б’є натовп',       price: 80, range: 11, dmg: 3.4, cd: 2.3 },
   bot:    { n: 'Ремонтник',  d: 'сам потроху лагодить свій вагон', price: 65, range: 1, dmg: 0,   cd: 1, heal: 2 },

@@ -11,7 +11,7 @@ function keepTrip() {
 function resumeTrip(t) {
   play(); g.cars.forEach(c => W.s.remove(c.g)); g.cars = []; Object.assign(g, { st: t.st, score: t.score, scrap: t.scrap, kills: t.kills || 0, hired: t.hired ? 1 : 0, hp: t.hp, max: t.max, heat: t.heat, up: { ...t.up }, pay: t.pay || 0, paid: t.paid, lastEv: t.lastEv, lb: t.lb, bs: (t.bs || []).filter(k => ZOMBIES[k] && ZOMBIES[k].boss), dist: t.st * BAL.station, pid: t.pid });
   t.cars.forEach(q => { const c = addCar(q.t); c.id = q.id; c.hp = q.hp; c.mx = q.mx; q.s.slice(0, c.slots.length).forEach((d, i) => d && setDevice(c, i, d[0], d[1], 1)); }); g.cid = Math.max(t.cid || 0, ...g.cars.map(c => c.id)); g.x = LOCO - 4.4; W.b = (t.st - 1) % BIOMES.length;
-  g.wait = t.wait; g.ride = t.ride.filter(p => g.cars.some(c => c.id === p.car)); t.help.slice(0, 2).forEach(putHelp); drawWait(); drawRide(); refit(); g.hp = t.hp; if (t.picked) { g.asked = 1; g.picked = g.st; buildUI(); }
+  g.wait = t.wait; g.ride = t.ride.filter(p => g.cars.some(c => c.id === p.car)); t.help.slice(0, g.cars.length).forEach(putHelp); drawWait(); drawRide(); refit(); g.hp = t.hp; if (t.picked) { g.asked = 1; g.picked = g.st; buildUI(); }
 }
 /* недограну поїздку зараховуємо, коли гравець починає нову */
 function cashTrip(t) { const n = nutsFor(t.score), { rec } = addRun({ p: t.score, d: 0, h: t.help.length ? 1 : t.hired, st: t.st }); S.nuts += n; S.runs = [...S.runs, t.score].sort((a, b) => b - a).slice(0, 5); save(); dropTrip(); toast(`За стару поїздку гайок: +${n}${rec ? ' і новий рекорд' : ''}`, 3200); }

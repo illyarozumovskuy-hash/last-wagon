@@ -2,15 +2,17 @@
    Люди чекають на пероні. Кожного можна взяти пасажиром: він сидить у вагоні й платить, коли доїде.
    Наодинці людину можна найняти помічником. Удвох помічників немає: там допомагає друг. */
 const ROLES = {
-  shot: { n: 'Стрілець', d: 'стоїть на своєму вагоні, стріляє й пришвидшує там прилади', k: 'sniper', i: 'dmg' },
-  mech: { n: 'Механік', d: 'сам бігає лагодити й гасити вагони', k: 'mech', i: 'fix' },
-  coal: { n: 'Кочегар', d: 'сам підкидає вугілля, коли топка холоне', k: 'driver', i: 'coal' },
+  shot: { n: 'Стрілець', d: 'стріляє найсильніше й пришвидшує прилади на своєму вагоні', k: 'sniper', i: 'dmg' },
+  mech: { n: 'Механік', d: 'лагодить і гасить вагони, а між цим стріляє', k: 'mech', i: 'fix' },
+  coal: { n: 'Кочегар', d: 'підкидає вугілля, коли топка холоне, а між цим стріляє', k: 'driver', i: 'coal' },
 }, RK = Object.keys(ROLES);
 const FOLK = [['Оля', 1], ['Тарас', 0], ['Марічка', 1], ['Богдан', 0], ['Соломія', 1], ['Остап', 0], ['Дарина', 1], ['Назар', 0], ['Леся', 1], ['Панас', 0], ['Зоряна', 1], ['Юрко', 0], ['Ганна', 1], ['Левко', 0]];
 const FC = [['#4f7fb0', '#ffd36b'], ['#7a9a4a', '#f2b8a0'], ['#b0568a', '#8fe3f5'], ['#d18a35', '#4a5f8f'], ['#5a9a8a', '#ffc53d'], ['#8a6ac0', '#ffe0b0']];
 const FX = [-10, -7, 10, 13];   // місця на пероні
 const nights = n => n + (n === 1 ? ' станцію' : ' станції'), fareOf = p => Math.round(BAL.fare * p.d0 + 1.5 * g.st), ptsOf = p => Math.round(BAL.farePts * p.d0 * (1 + .12 * g.st));
-const seats = c => WAGONS[c.type].seats, taken = c => g.ride.filter(p => p.car === c.id).length, freeCar = () => g.cars.find(c => taken(c) < seats(c)), maxHelp = () => g.st < 4 ? 1 : 2, hirePrice = () => BAL.hire + 6 * g.st + 40 * g.help.length;
+const seats = c => WAGONS[c.type].seats, taken = c => g.ride.filter(p => p.car === c.id).length, freeCar = () => g.cars.find(c => taken(c) < seats(c)), maxHelp = () => g.cars.length, hirePrice = () => BAL.hire + 6 * g.st + BAL.hireUp * g.help.length;
+/* один помічник на один вагон; стрільця ставимо туди, де є прилад */
+const freeHome = r => { const l = g.cars.filter(c => !g.help.some(H => H.car === c.id)); return (r === 'shot' && l.find(c => c.slots.some(Boolean))) || l[l.length - 1]; };
 /* ---- моделі ---- */
 const fGeo = {};
 function folkHead(b, p, y) {
@@ -42,7 +44,7 @@ function hire(id) {
 }
 function putHelp(p) {
   g.hired = 1;
-  const h = makeHero(FC[p.ci], ROLES[p.r].k), c = g.cars[g.cars.length - 1]; W.s.add(h.g); fitHero(h, { multi: 0, dmg: 0, rate: 0, chain: 0, fix: p.r === 'mech' ? 1 : 0, heart: 0, legs: 0 }); g.help.push({ ...p, h, sh: blob(W.s, .5), car: g.cars.some(q => q.id === p.car) ? p.car : c.id, x: LOCO - 5, z: .5, hp: BAL.helpHp, inv: 0, cd: 0, at: 0, wt: 0, face: 0, busy: 0 });
+  const c = g.cars.find(q => q.id === p.car && !g.help.some(H => H.car === q.id)) || freeHome(p.r); if (!c) return; const h = makeHero(FC[p.ci], ROLES[p.r].k); W.s.add(h.g); fitHero(h, { multi: 0, dmg: 0, rate: 0, chain: 0, fix: p.r === 'mech' ? 1 : 0, heart: 0, legs: 0 }); g.help.push({ ...p, h, sh: blob(W.s, .5), car: c.id, x: LOCO - 5, z: .5, hp: BAL.helpHp, inv: 0, cd: 0, at: 0, wt: 0, face: 0, busy: 0 });
 }
 const dropHelp = H => { W.s.remove(H.h.g, H.sh); };
 function clearPeople() { if (!g) return; g.help.forEach(dropHelp); g.help = []; g.ride = []; g.wait = []; if (W.folk) W.folk.clear(); }
@@ -51,8 +53,8 @@ function payFares() {
   g.paid = null; let n = 0, s = 0, q = 0; g.ride.forEach(p => { if (--p.d <= 0) { n++; s += fareOf(p); q += ptsOf(p) * g.mult; } }); g.ride = g.ride.filter(p => p.d > 0); if (n) { g.paid = { n, s, q: Math.round(q) }; if (!guest()) { g.scrap += s; g.score += q; } burst(W.s, V(g.cars[0].x, 2.4, -2.4), ['#ffd36b', '#fff8ec', '#7fe3ff'], 24, 4); }
   drawRide(); g.help.forEach(H => { H.hp = BAL.helpHp; });
 }
-function carGone(c) { const n = g.ride.filter(p => p.car === c.id).length; g.ride = g.ride.filter(p => p.car !== c.id); g.help.forEach(H => { if (Math.abs(H.x - c.x) < CAR / 2) H.x = c.x + CAR / 2 + .8; }); return n; }
-const unpaid = n => n ? `. ${n > 1 ? 'Пасажири зістрибнули й не заплатять' : 'Пасажир зістрибнув і не заплатить'}` : '';
+function carGone(c) { const n = g.ride.filter(p => p.car === c.id).length; g.ride = g.ride.filter(p => p.car !== c.id); g.help.forEach(H => { if (Math.abs(H.x - c.x) < CAR / 2) H.x = c.x + CAR / 2 + .8; }); g.left = ''; g.help.filter(H => H.car === c.id).forEach(H => { const o = freeHome(H.r); if (o) H.car = o.id; else { g.left = FOLK[H.ni][0]; dropHelp(H); g.help = g.help.filter(q => q !== H); } }); return n; }
+const unpaid = n => n ? `. ${n > 1 ? 'Пасажири зістрибнули й не заплатять' : 'Пасажир зістрибнув і не заплатить'}` : '', bye = () => g.left ? `. ${g.left} лишається без вагона й сходить` : '';
 /* ---- помічники: прості й передбачувані ---- */
 const manned = c => g.help.some(H => H.r === 'shot' && H.hp > 0 && H.car === c.id && Math.abs(H.x - c.x) < CAR / 2);
 function hitHelp(H) { if (H.inv > 0 || H.hp <= 0) return; H.hp--; H.inv = 1.6; burst(W.s, V(H.x, ROOF + 1, H.z), '#fff8ec', 6, 2.5); beep(240, .2, 'sawtooth', .07, 110); if (H.hp <= 0) toast(`${FOLK[H.ni][0]} перепочине до станції`, 2600); }
@@ -61,14 +63,14 @@ function stepPeople(dt, run, dock) {
   g.help.forEach((H, i) => {
     const c = g.cars.find(q => q.id === H.car) || g.cars[g.cars.length - 1]; if (!c) return; H.car = c.id; H.inv -= dt; H.cd -= dt; H.at -= dt; H.wt -= dt; let job = '', mv = 0; const down = H.hp <= 0;
     if (!down && (run || dock)) {
-      let tx = c.x + .2, tz = .55 - i * 1.1, bad = null;
+      let tx = c.x + .2, tz = i % 2 ? -.55 : .55, bad = null; const bs = beamSide(H.x); if (bs) tz = -bs * .75;
       if (H.r === 'shot') { const j = c.slots.findIndex(Boolean); if (j >= 0) tx = c.x + slotX(j) + (j ? -1 : 1); }
-      if (H.r === 'mech') { bad = g.cars.find(q => q.burn) || (H.busy && g.cars.find(q => q.id === H.busy && q.hp < q.mx * .92)) || [...g.cars].sort((a, b) => a.hp / a.mx - b.hp / b.mx)[0]; if (bad && (bad.burn || bad.hp < bad.mx * (H.busy === bad.id ? .92 : .65))) { H.busy = bad.id; tx = bad.x + .4; } else { bad = null; H.busy = 0; tx = g.cars[0].x + 1.4; } }
-      if (H.r === 'coal') { H.busy = g.heat < 42 ? 1 : g.heat > 82 ? 0 : H.busy; tx = H.busy ? LOCO - 2.4 : LOCO - 4.4; }
+      if (H.r === 'mech') { const mine = q => !g.help.some(o => o !== H && o.r === 'mech' && o.hp > 0 && o.busy === q.id), cs = g.cars.filter(mine); bad = cs.find(q => q.burn) || (H.busy && g.cars.find(q => q.id === H.busy && q.hp < q.mx * .92)) || [...cs].sort((a, b) => a.hp / a.mx - b.hp / b.mx)[0]; if (bad && (bad.burn || bad.hp < bad.mx * (H.busy === bad.id ? .92 : .65))) { H.busy = bad.id; tx = bad.x + .4; } else { bad = null; H.busy = 0; } }
+      if (H.r === 'coal') { const alone = g.heat < 22 || !g.help.some(o => o !== H && o.r === 'coal' && o.hp > 0 && o.busy); H.busy = g.heat < 42 && alone ? 1 : g.heat > 82 ? 0 : H.busy; if (H.busy) tx = LOCO - 2.4; }
       g.marks.forEach(m => { const k = 'h' + H.id; if (m.t < .3 || Math.hypot(m.x - H.x, m.z - H.z) > m.r + .4) return; if (m[k] === undefined) m[k] = Math.random() < .65 ? (H.x > m.x ? 1 : -1) : 0; if (m[k]) tx = m.x + m[k] * (m.r + 1); });
-      tx = clamp(tx, tail() + .3, LOCO - 2); const dx = tx - H.x, dz = tz - H.z; if (Math.abs(dx) > .12) { mv = Math.sign(dx); H.x += mv * Math.min(Math.abs(dx), 5.4 * dt); } H.z += clamp(dz, -2 * dt, 2 * dt);
+      tx = clamp(tx, tail() + .3, LOCO - 2); const dx = tx - H.x, dz = tz - H.z; if (Math.abs(dx) > .12) { mv = Math.sign(dx); H.x += mv * Math.min(Math.abs(dx), 5.4 * dt); } H.z += clamp(dz, -5 * dt, 5 * dt);
       if (Math.abs(dx) < .5) { if (bad && Math.abs(H.x - bad.x) < 1.2) { job = 'fix'; bad.hp = Math.min(bad.mx, bad.hp + BAL.helpFix * dt); if (H.wt < 0) { H.wt = .3; burst(W.s, V(H.x, ROOF + .3, H.z), '#7fe3ff', 2, 2); } } if (H.r === 'coal' && H.busy) { job = 'coal'; g.heat = Math.min(100, g.heat + BAL.helpCoal * dt); if (H.wt < 0) { H.wt = .32; burst(W.s, V(H.x + .8, ROOF + .3, 0), ['#ff8a2b', '#ffd36b'], 2, 2); } } }
-      if (run && H.r === 'shot' && !mv && H.cd <= 0) { const t = fire(V(H.x, ROOF + .95, H.z), 1, BAL.helpDmg * BAL.helpUp ** g.st, 8); if (t) { H.cd = 1 / BAL.helpRate; H.aim = t; H.at = .35; const a = Math.atan2(t.p.x - H.x, t.p.z - H.z); flash(muzzle(H.h, a, H.x, H.z), '#fff3b0', .16); } }
+      if (run && !job && !mv && H.cd <= 0) { const t = fire(V(H.x, ROOF + .95, H.z), 1, BAL.helpDmg * (H.r === 'shot' ? 1 : BAL.helpHalf) * BAL.helpUp ** g.st, 8, 'help'); if (t) { H.cd = 1 / BAL.helpRate; H.aim = t; H.at = .35; const a = Math.atan2(t.p.x - H.x, t.p.z - H.z); flash(muzzle(H.h, a, H.x, H.z), '#7ff07a', .2); } }
     }
     const f = job === 'coal' ? Math.PI / 2 : H.at > 0 && H.aim ? Math.atan2(H.aim.p.x - H.x, H.aim.p.z - H.z) : mv ? mv * Math.PI / 2 : job ? 0 : .3; let d = f - H.face; d = Math.atan2(Math.sin(d), Math.cos(d)); H.face += d * Math.min(1, dt * 12);
     H.h.g.position.set(H.x, ROOF, H.z); H.h.g.rotation.y = H.face; H.h.g.visible = down || H.inv <= 0 || (g.t * 14 | 0) % 2 === 0; H.h.anim(g.t + i * 2 + 3, g.over || down ? 'sit' : job ? 'throw' : mv ? 'run' : 'idle', mv ? .8 : 0, g.over || down ? 0 : H.at, job); H.sh.position.set(H.x, ROOF + .04, H.z);
@@ -78,13 +80,13 @@ function stepPeople(dt, run, dock) {
 const manI = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="5"/><path d="M3 22c0-6 4-9 9-9s9 3 9 9z"/></svg>';
 const manBtns = () => g.wait.map(p => `<button class="man" data-m="${p.id}" aria-label="${FOLK[p.ni][0]}, пасажир">${manI}</button>`).join('') + g.help.map((H, i) => `<button class="man hp" data-h="${i}" aria-label="${FOLK[H.ni][0]}, помічник">${ico(ROLES[H.r].i)}</button>`).join('');
 function manCard(l) {
-  if (l.h !== undefined) { const H = g.help[l.h]; if (!H) return ''; const n = g.cars.length - g.cars.findIndex(c => c.id === H.car); return `<div class="info">${ico(ROLES[H.r].i)}<div><b>${FOLK[H.ni][0]}, ${ROLES[H.r].n.toLowerCase()}</b><span>${ROLES[H.r].d}${H.r === 'shot' ? `. Зараз на вагоні ${n} із ${g.cars.length}, рахуючи з хвоста` : ''}</span></div></div>${H.r === 'shot' && g.cars.length > 1 ? '<button data-p="next"><b>На інший вагон</b></button>' : ''}<button data-p="bye"><b>Відпустити</b></button><button data-p="x"><b>Готово</b></button>`; }
+  if (l.h !== undefined) { const H = g.help[l.h]; if (!H) return ''; const n = g.cars.length - g.cars.findIndex(c => c.id === H.car); return `<div class="info">${ico(ROLES[H.r].i)}<div><b>${FOLK[H.ni][0]}, ${ROLES[H.r].n.toLowerCase()}</b><span>${ROLES[H.r].d}${`. Його вагон ${n} із ${g.cars.length}, рахуючи з хвоста`}</span></div></div>${g.cars.length > 1 ? '<button data-p="next"><b>На інший вагон</b></button>' : ''}<button data-p="bye"><b>Відпустити</b></button><button data-p="x"><b>Готово</b></button>`; }
   const p = g.wait.find(q => q.id === l.m); if (!p) return ''; const R = ROLES[p.r], pr = hirePrice(), full = !freeCar(), much = g.help.length >= maxHelp();
-  return `<div class="info">${manI}<div><b>${FOLK[p.ni][0]}</b><span>Їде ${nights(p.d)}. За це ${fareOf(p)} брухту й ${num(ptsOf(p))} очок</span></div></div><button class="buy" data-p="take" ${full ? 'disabled' : ''}><b>${full ? 'Немає місць' : 'Взяти пасажиром'}</b></button>${net.on ? '' : `<button data-p="hire" ${much || g.scrap < pr ? 'disabled' : ''}><span><b>${much ? (g.st < 4 ? 'Другий помічник із 4 станції' : 'Помічників уже двоє') : 'Помічник: ' + R.n.toLowerCase()}</b><small>${R.d}</small></span>${much ? '' : priced(pr)}</button>`}<button data-p="x"><b>Назад</b></button>`;
+  return `<div class="info">${manI}<div><b>${FOLK[p.ni][0]}</b><span>Їде ${nights(p.d)}. За це ${fareOf(p)} брухту й ${num(ptsOf(p))} очок</span></div></div><button class="buy" data-p="take" ${full ? 'disabled' : ''}><b>${full ? 'Немає місць' : 'Взяти пасажиром'}</b></button>${net.on ? '' : `<button data-p="hire" ${much || g.scrap < pr ? 'disabled' : ''}><span><b>${much ? 'На кожному вагоні вже є помічник' : 'Помічник: ' + R.n.toLowerCase()}</b><small>${R.d}</small></span>${much ? '' : priced(pr)}</button>`}<button data-p="x"><b>Назад</b></button>`;
 }
 function manAct(a) {
   const l = g.look; if (!l) return; if (a === 'x') g.look = null; if (a === 'take') { g.look = null; takeP(l.m); } if (a === 'hire') { g.look = null; hire(l.m); }
-  if (a === 'next') { const H = g.help[l.h], i = g.cars.findIndex(c => c.id === H.car); H.car = g.cars[(i - 1 + g.cars.length) % g.cars.length].id; beep(620, .1, 'triangle', .1, 820); } if (a === 'bye') { const H = g.help[l.h]; g.look = null; dropHelp(H); g.help = g.help.filter(q => q !== H); beep(300, .15, 'triangle', .12, 180); }
+  if (a === 'next') { const H = g.help[l.h], i = g.cars.findIndex(c => c.id === H.car); const to = g.cars[(i - 1 + g.cars.length) % g.cars.length].id, o = g.help.find(q => q.car === to); if (o) o.car = H.car; H.car = to; beep(620, .1, 'triangle', .1, 820); } if (a === 'bye') { const H = g.help[l.h]; g.look = null; dropHelp(H); g.help = g.help.filter(q => q !== H); beep(300, .15, 'triangle', .12, 180); }
 }
 /* ---- гість отримує людей зі знімка ---- */
 const packP = p => [p.id, p.ni, RK.indexOf(p.r), p.ci, p.d, p.d0, p.s, p.car || 0];
