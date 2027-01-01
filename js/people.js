@@ -145,5 +145,5 @@ function manAct(a) {
 const packP = p => [p.id, p.ni, RK.indexOf(p.r), p.ci, p.d, p.d0, p.s, p.car || 0];
 const unpackP = a => ({ id: n0(a[0], 0, 1e6), ni: n0(a[1], 0, FOLK.length - 1) | 0, r: RK[n0(a[2], 0, 2) | 0], ci: n0(a[3], 0, FC.length - 1) | 0, d: n0(a[4], 0, 3), d0: n0(a[5], 1, 3), s: n0(a[6], 0, 3) | 0, car: n0(a[7], 0, 1e6) });
 function mirrorPeople(w, r) {
-  let ch = 0; const k = l => l.map(p => p.id).join(); w = (Array.isArray(w) ? w : []).slice(0, 4).map(unpackP); r = (Array.isArray(r) ? r : []).slice(0, 16).map(unpackP); if (k(w) !== k(g.wait)) { g.wait = w; drawWait(); if (g.look && g.look.m) g.look = null; ch = 1; } if (k(r) !== k(g.ride)) ch = 1; g.ride = r; drawRide(); return ch;
+  let ch = 0; const k = l => l.map(p => p.id).join(); w = (Array.isArray(w) ? w : []).slice(0, 4).map(unpackP); r = (Array.isArray(r) ? r : []).slice(0, 16).map(unpackP); if (k(w) !== k(g.wait)) { g.wait = w; drawWait(); ch = 1; } if (k(r) !== k(g.ride)) ch = 1; g.ride = r; drawRide(); return ch;
 }

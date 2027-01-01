@@ -31,7 +31,13 @@ function tipTick(w) {   // підказка на станції
   const need = g.cars.some(c => c.hp < c.mx - .5), cold = g.heat < 97, t = g.sel || g.look || g.tut || !$('coach').hidden ? '' : w || (need || cold ? 'Стань у коло: ' + [need && 'блакитне лагодить', cold && 'помаранчеве дає вугілля'].filter(Boolean).join(', ') : g.wait.length && freeCar() ? 'На пероні чекають люди. Торкнися значка, щоб узяти їх' : g.cars.some(c => c.slots.includes(null)) ? 'Торкнися «+» на даху, щоб поставити прилад' : 'Торкнися приладу, щоб покращити його');
   if (t !== tipTick.t || $('tip').hidden === !!t) { tipTick.t = t; $('tip').textContent = t; show('tip', !!t); } $('tip').classList.toggle('do', !!w);
 }
+/* удвох друг міг щойно забрати людину чи переставити вагони: вибране має ще існувати, інакше панель лишиться порожня */
+function pickFix() {
+  const q = g.sel, l = g.look; if (q) { const c = q[2] ? g.cars.find(x => x.id === q[2]) : g.cars[q[0]]; if (!c || q[1] >= c.slots.length) g.sel = null; else { q[0] = g.cars.indexOf(c); q[2] = c.id; } }
+  if (l && l.m && !g.wait.some(p => p.id === l.m)) { g.look = null; if (net.on) toast('Цю людину вже забрав друг', 1800); } if (l && l.h !== undefined && !g.help[l.h]) g.look = null; if (l && l.d && !g.sel) g.look = null;
+}
 function buildDraw() {
+  pickFix();
   $('slots').innerHTML = g.cars.map((c, i) => c.slots.map((d, j) => `<button data-s="${i},${j}" class="${d ? 'has' : ''} ${g.sel && g.sel[0] === i && g.sel[1] === j ? 'on' : ''}" aria-label="${d ? DEVICES[d.t].n : 'Вільне місце'}">${d ? ico(d.t) + `<b>${d.l}</b>` : '+'}</button>`).join('')).join('') + manBtns();
   $('slots').classList.toggle('many', $('slots').querySelectorAll('[data-s]').length > 6); $('slots').querySelectorAll('[data-m],[data-h]').forEach(b => b.onclick = () => { g.sel = null; g.look = b.dataset.m ? { m: +b.dataset.m } : { h: +b.dataset.h }; beep(500, .06); buildDraw(); });
   $('slots').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { g.look = null; const q = b.dataset.s.split(',').map(Number); g.sel = g.sel && g.sel[0] === q[0] && g.sel[1] === q[1] ? null : q; beep(500, .06); buildDraw(); });
