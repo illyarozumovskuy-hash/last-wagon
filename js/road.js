@@ -1,6 +1,6 @@
 /* ===== ПОДІЇ В ДОРОЗІ Й БОСИ: тунель, чужий потяг, червоні кола =====
    Усе рахує ведучий; гість отримує список подій і кола, а позиції виводить сам із пройденого шляху. */
-const isBoss = z => !!ZOMBIES[z.t].boss, BOSSES = Object.keys(ZOMBIES).filter(k => ZOMBIES[k].boss), EK = Object.keys(EVENTS), RZ = -5.4, MODW = 12;
+const isBoss = z => !!ZOMBIES[z.t].boss, BOSSES = Object.keys(ZOMBIES).filter(k => ZOMBIES[k].boss === 1), EK = Object.keys(EVENTS), RZ = -5.4, MODW = 12;
 const RD = { tun: [], rail: [], port: [], plank: [], beam: [], box: [], dk: 0 };
 /* ---- моделі ---- */
 function buildRoad() {
@@ -29,7 +29,7 @@ function buildRoad() {
 }
 /* ---- план поїздки ---- */
 function planRoad() {   // на ділянках із босом подій немає; з четвертої станції їх по дві
-  g.marks.forEach(m => W.s.remove(m.g)); g.marks = []; const s = g.st, at = !s || s % 3 === 2 ? [] : s > 3 ? [rnd(180, 210), rnd(610, 630)] : [rnd(300, 460)]; g.evs = at.map(a => ({ k: g.lastEv = g.lastEv === 'tunnel' ? 'raid' : 'tunnel', a: Math.round(a) }));
+  g.marks.forEach(m => W.s.remove(m.g)); g.marks = []; const s = g.st; if (s === BAL.final) { g.evs = [{ k: 'final', a: 170 }]; return; } const at = !s || s % 3 === 2 ? [] : s > 3 ? [rnd(180, 210), rnd(610, 630)] : [rnd(300, 460)]; g.evs = at.map(a => ({ k: g.lastEv = g.lastEv === 'tunnel' ? 'raid' : 'tunnel', a: Math.round(a) }));
 }
 const nextBoss = () => { if (!g.bs || !g.bs.length) g.bs = BOSSES.map(k => [k === g.lb ? 2 : Math.random(), k]).sort((a, b) => a[0] - b[0]).map(q => q[1]); return g.lb = g.bs.shift(); };
 const inTunnel = () => { const e = g.evs[0]; return !!e && e.k === 'tunnel' && e.on && e.x < LOCO + 14 && e.x1 > tail(); };
@@ -46,7 +46,7 @@ function stepGates(e, ride) {
     const a = Math.max(tail() - .2, x - (q.k ? 6 : 11)), b = Math.min(LOCO - 1.8, x); o.st.visible = o.visible && b > a + .1; if (o.st.visible) { o.st.position.set(b, ROOF + .1, q.s * .62); o.st.scale.x = b - a; }
     const px = q.px === undefined ? x : q.px; q.px = x; if (guest() && ride && dn >= 1 && !q.k) g.zs.forEach(z => { if (z.st === 'roof' && alive(z) && !isBoss(z) && px >= z.p.x && x < z.p.x && z.p.z * q.s > -.2) quest('beam'); }); if (guest() || !ride || dn < 1) return; const pass = w => px >= w.x && x < w.x;
     team().forEach(w => { if (!pass(w)) return; if (q.k) { if (!got && Math.abs(w.z - q.s * .62) < .85) { e.got = (e.got || 0) | 1 << q.i; const b = 3 + (g.st >> 1); g.scrap += b; g.score += b * 5 * g.mult; } } else if (w.z * q.s > -.2) { hit(w); burst(W.s, V(w.x, ROOF + 1, w.z), ['#f0503c', '#fff1d6'], 10, 4); beep(130, .25, 'square', .12, 60); } });
-    if (!q.k) g.zs.forEach(z => { if (z.st === 'roof' && alive(z) && !isBoss(z) && px >= z.p.x && x < z.p.x && z.p.z * q.s > -.2) { quest('beam'); hurtZ(z, 1e9, 0); g.shake = Math.max(g.shake, .12); beep(150, .2, 'square', .1, 60); if (!g.tipB) { g.tipB = 1; toast('Балка збила зомбі! Заманюй їх під удар', 2600); } } });
+    if (!q.k) g.zs.forEach(z => { if (z.st === 'roof' && alive(z) && !isBoss(z) && px >= z.p.x && x < z.p.x && z.p.z * q.s > -.2) { quest('beam'); hurtZ(z, 1e9, 0, 'beam'); g.shake = Math.max(g.shake, .12); beep(150, .2, 'square', .1, 60); if (!g.tipB) { g.tipB = 1; toast('Балка збила зомбі! Заманюй їх під удар', 2600); } } });
   });
 }
 /* трапи з чужого потяга: по них перебігають зомбі, доки герой не постоїть поруч і не скине */
@@ -76,9 +76,10 @@ function stepPlanks(e, f, dt, ride) {
 function clearRoad() { g.zs.forEach(z => { if (z.st === 'perch') { z.st = 'out'; z.p.x = -80; } }); g.evs.length = 0; }
 /* ---- червоне коло: сюди зараз щось упаде ---- */
 const markG = { r: new T.RingGeometry(.84, 1, 30), d: new T.CircleGeometry(1, 24) }, markM = { r: new T.MeshBasicMaterial({ color: '#ff3b2f', transparent: true, opacity: .95, depthWrite: false, side: T.DoubleSide }), d: new T.MeshBasicMaterial({ color: '#ff3b2f', transparent: true, opacity: .42, depthWrite: false }) };
+const FBALL = new T.MeshBasicMaterial({ color: '#ff8a2b' });
 function mark(x, z, r, t, k = 0, x0 = 0, z0 = 0, id = 0) {
   const o = new T.Group(), a = new T.Mesh(markG.r, markM.r), d = new T.Mesh(markG.d, markM.d); a.scale.setScalar(r); o.add(a, d); o.rotation.x = -Math.PI / 2; o.position.set(x, ROOF + .09, z); W.s.add(o); const m = { id: id || (g.mid = (g.mid || 0) + 1), x, z, r, T: t, t: 0, k, x0, z0, g: o, d };
-  if (k) { m.rock = new T.Mesh(G.ico, partM.rock = partM.rock || new T.MeshLambertMaterial({ color: '#8d86a6' })); m.rock.scale.setScalar(.5); m.rock.castShadow = true; W.s.add(m.rock); } g.marks.push(m); return m;
+  if (k) { m.rock = new T.Mesh(G.ico, k > 1 ? FBALL : partM.rock = partM.rock || new T.MeshLambertMaterial({ color: '#8d86a6' })); m.rock.scale.setScalar(.5); m.rock.castShadow = true; W.s.add(m.rock); } g.marks.push(m); return m;
 }
 const near2 = (x, z, r) => [g, net.mate, ...g.help].filter(w => w && !w.down && (w === g || !w.r || w.hp > 0) && Math.hypot(w.x - x, w.z - z) < r);
 function stepMarks(dt) {
@@ -100,6 +101,7 @@ function stepDrop(z, dt) {
 /* ---- боси, крім першого ---- */
 function stepBoss(z, dt) {   // true: рух уже пораховано
   const p = z.p, w = near2(p.x, p.z, 1e3).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0], go = (x, zz, s) => { const dx = x - p.x, dz = zz - p.z, d = Math.hypot(dx, dz); if (d <= s * dt) { p.x = x; p.z = zz; return true; } p.x += dx / d * s * dt; p.z += dz / d * s * dt; return d < .6; };
+  if (ZOMBIES[z.t].boss === 2) { finalPart(z); return true; }
   if (z.t === 'toss' && z.st === 'run') {   // біжить збоку й кидає каміння туди, де стоїть герой
     go(clamp(w.x - 1, tail() + 1, LOCO - 4), -5.3, Math.abs(w.x - p.x) > 9 ? 11 : 5.5); if (guest() || Math.abs(w.x - p.x) > 8 || Math.abs(p.z + 5.3) > 1) { z.cd = Math.max(z.cd, .7); return true; }
     if (z.cd < 0) { const n = z.hp < z.mx * .5 ? 3 : 1; z.cd = n > 1 ? 2.7 : 2; for (let i = 0; i < n; i++) mark(clamp(w.x + (i ? (i > 1 ? -2.7 : 2.7) : 0), tail() + .5, LOCO - 2), w.z, 1.15, 1.05 + i * .12, 1, p.x, p.z); beep(260, .2, 'triangle', .1, 520); } return true;
@@ -114,29 +116,33 @@ function stepBoss(z, dt) {   // true: рух уже пораховано
   } return false;
 }
 const hooked = () => g.zs.some(z => z.t === 'hook' && z.st === 'cling' && z.hp > 0);
+/* зомбі з чужого потяга: вилазять із люків і перебігають трапами */
+function raiders(e, f, dt, gap, T0 = () => pick(['walk', 'walk', 'fast', 'jump', 'jump', ...(g.st > 4 ? ['fat'] : [])])) {
+        if (e.left === undefined){ e.left = Math.min(30, 11 + g.st * 2); e.pop = 0; } const up = g.zs.filter(q => q.st === 'perch' && alive(q)).length;
+        if (e.left > 0 && f < .78 && up < 6 && g.zs.length < 40 && (e.pop -= dt) < 0) { e.pop = f < .1 ? 0 : .5; e.left--; const z = spawn(T0()); z.hp = z.mx = z.hp * .75; z.st = 'perch'; z.off = rnd(-10, 8); z.p.set(e.rx + z.off, ROOF, RZ + rnd(-.6, .6)); if (f > .1) burst(W.s, z.p.clone(), '#6d6685', 4, 2); }   // вилазять із люків, доки не скінчаться
+        e.pk.forEach(q => { if (plankOn(q) && f < .8 && (q.cd -= dt) < 0) { q.cd = gap * 1.25; const z = g.zs.filter(o => o.st === 'perch' && alive(o) && o.pl === undefined).sort((a, b) => Math.abs(a.p.x - q.x) - Math.abs(b.p.x - q.x))[0]; if (z) z.pl = q.i; } });
+        g.zs.forEach(z => { if (z.st !== 'perch' || z.pl === undefined) return; const q = e.pk[z.pl]; if (!q || !plankOn(q)) { z.pl = undefined; return; } const d = q.x - z.p.x; z.off += clamp(d, -7 * dt, 7 * dt); if (Math.abs(d) < .3) leap(z, q.x, -.8, .6, .5, 0); }); 
+}
 /* ---- крок події ---- */
 function stepRoad(dt, v) {
   stepMarks(dt); const e = g.evs[0], per = 17 / (BAL.meters * (LK().sp || 1)), ride = g.phase === 'ride' && !g.over; let dk = 0, kt = 0, kr = 0;
-  if (e && g.phase === 'ride' && g.leg > e.a - 130) {
+  if (e && e.k === 'final') { if (g.phase === 'ride' && g.leg > e.a - 60) kr = stepFinal(e, dt, v, ride); } else if (e && g.phase === 'ride' && g.leg > e.a - 130) {
     const E = EVENTS[e.k], x = LOCO + 5 + (e.a - g.leg) * per; if (e.x === undefined || !guest() || Math.abs(x - e.x) > 8) e.x = x; else e.x = lerp(e.x - v * dt, x, Math.min(1, dt * 3)); e.x1 = e.x + E.len * per; e.on = 1; const f = (g.leg - e.a) / E.len;
     if (!e.said) { e.said = 1; toast(E.say, 3400); beep(330, .5, 'sawtooth', .07, 260); if (e.k === 'raid') beep(220, 1, 'sawtooth', .08, 200); }
     if (f > 0 && e.hp === undefined) e.hp = teamHp(); if (f > 0) e.hp = Math.max(e.hp, teamHp());
     if (e.k === 'tunnel') { kt = Math.ceil((e.x1 - e.x) / MODW); dk = clamp((Math.min(e.x1, LOCO) - Math.max(e.x, tail())) / (LOCO - tail()), 0, 1); for (let i = 0; i < RD.tun.length; i++) RD.tun[i].position.x = e.x + MODW / 2 + i * MODW; e.x1 = e.x + kt * MODW; RD.port[0].position.x = e.x; RD.port[1].position.x = e.x1; stepGates(e, ride); }
     else { kr = Math.ceil((e.x1 - e.x) / MODW) + 2; for (let i = 0; i < RD.rail.length; i++) { RD.rail[i].position.set(e.x + MODW / 2 + i * MODW, 0, RZ); } const mid = (Math.max(tail(), LOCO - 30) + LOCO) / 2 - 3, a = clamp(f / .2, 0, 1), b = clamp((f - .84) / .16, 0, 1); e.dx = -60 * (1 - a) ** 2 - 66 * b * b + Math.sin(g.t * .9) * .7; e.rx = mid + e.dx; RD.train.position.x = e.rx; RD.train.position.y = Math.sin(g.t * 11) * .03; RD.train.rotation.x = Math.sin(g.t * 6) * .01; g.kick = stepPlanks(e, f, dt, ride); }
     if (ride && !guest()) {
-      const T0 = () => pick(['walk', 'walk', 'fast', 'jump', 'jump', ...(g.st > 4 ? ['fat'] : [])]), aim = () => pick(team()), gap = Math.max(.5, 1.12 - g.st * .06) / (net.on ? 1.35 : 1) * rnd(.8, 1.2);
+      const aim = () => pick(team()), gap = Math.max(.5, 1.12 - g.st * .06) / (net.on ? 1.35 : 1) * rnd(.8, 1.2);
       if (e.k === 'tunnel') { const w = aim(); if ((e.cd = (e.cd === undefined ? .4 : e.cd) - dt) < 0 && w.x > e.x + 3 && w.x < e.x1 - 6 && (e.n = (e.n || 0) + 1) < 26 && g.zs.length < 42) { e.cd = gap * (g.st < 3 ? 1.9 : g.st < 6 ? 1.5 : 1.2); const z = spawn(pick(['walk', 'jump', 'fast', ...(g.st > 2 ? ['iron', 'iron'] : []), ...(g.st > 5 ? ['fat'] : [])])), x = clamp(w.x + (Math.random() < .45 ? rnd(-.8, .8) : rnd(-5, 5)), tail() + .5, LOCO - 2.3), q = rnd(-.8, .8); z.p.set(x, 6.3, q); leap(z, x, q, 1.05, .85, 0); } }
-      else { if (e.left === undefined) { e.left = Math.min(30, 11 + g.st * 2); e.pop = 0; } const up = g.zs.filter(q => q.st === 'perch' && alive(q)).length;
-        if (e.left > 0 && f < .78 && up < 6 && g.zs.length < 40 && (e.pop -= dt) < 0) { e.pop = f < .1 ? 0 : .5; e.left--; const z = spawn(T0()); z.hp = z.mx = z.hp * .75; z.st = 'perch'; z.off = rnd(-10, 8); z.p.set(e.rx + z.off, ROOF, RZ + rnd(-.6, .6)); if (f > .1) burst(W.s, z.p.clone(), '#6d6685', 4, 2); }   // вилазять із люків, доки не скінчаться
-        e.pk.forEach(q => { if (plankOn(q) && f < .8 && (q.cd -= dt) < 0) { q.cd = gap * 1.25; const z = g.zs.filter(o => o.st === 'perch' && alive(o) && o.pl === undefined).sort((a, b) => Math.abs(a.p.x - q.x) - Math.abs(b.p.x - q.x))[0]; if (z) z.pl = q.i; } });
-        g.zs.forEach(z => { if (z.st !== 'perch' || z.pl === undefined) return; const q = e.pk[z.pl]; if (!q || !plankOn(q)) { z.pl = undefined; return; } const d = q.x - z.p.x; z.off += clamp(d, -7 * dt, 7 * dt); if (Math.abs(d) < .3) leap(z, q.x, -.8, .6, .5, 0); }); }
+      else raiders(e, f, dt, gap);
     }
     if (f > 1 && !e.end) { e.end = 1; if (teamHp() >= e.hp && ride) { quest('clean'); const b = 12 + g.st * 2; if (!guest()) { g.scrap += b; g.score += b * 4 * g.mult; } toast(`Без жодної подряпини! +${b} брухту`, 2600); tune([523, 659, 784]); } }
     if (e.x1 < Math.max(-78, tail() - 26) && f > 1) { g.zs = g.zs.filter(z => z.st !== 'perch' || (W.s.remove(z.m.g), false)); g.evs.shift(); kt = kr = 0; }
   }
   if (!kr) { g.kick = null; RD.plank.forEach(o => o.visible = o.pad.visible = false); }
   if (!kt) [...RD.beam, ...RD.box].forEach(o => o.visible = o.st.visible = false);
-  RD.tun.forEach((m, i) => m.visible = i < kt); RD.port.forEach(m => m.visible = kt > 0); RD.rail.forEach((m, i) => m.visible = i < kr); RD.train.visible = kr > 0;
+  RD.tun.forEach((m, i) => m.visible = i < kt); RD.port.forEach(m => m.visible = kt > 0); RD.rail.forEach((m, i) => m.visible = i < kr); RD.train.visible = kr > 0 && e.k !== 'final'; if (!(kr && e.k === 'final') && KG.o) KG.o.visible = false;
   /* у тунелі темно, світять лише лампи й фара */
   const was = RD.dk; RD.dk = lerp(RD.dk, dk, Math.min(1, dt * 5)); if (was < .3 && RD.dk >= .3) beep(75, 1.6, 'sawtooth', .07, 60); W.hemi.intensity = .72 * (1 - .3 * RD.dk); W.sun.intensity = 1.02 * (1 - .72 * RD.dk); if (RD.dk > .01) W.s.fog.color.lerp(COL('#171026'), RD.dk * .85); if (W.lamp) W.lamp.material.opacity = .16 + .2 * RD.dk;
   if (kt) W.props.forEach(m => m.visible = !(m.position.x > e.x - 4 && m.position.x < e.x1 + 4 && (m.position.z > 0 || m.position.z > -20))); else if (RD.pv) W.props.forEach(m => m.visible = true); RD.pv = kt;

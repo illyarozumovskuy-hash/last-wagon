@@ -4,6 +4,7 @@ const BAL = {
   walk: 7.2, range: 9, dmg: 1, rate: 3.4,       // герой
   ram: 6,                                                 // за скільки секунд паровоз сам розтрощить колоду
   heatDrain: 2.5, heatAdd: 24, repair: 13,                 // топка й ремонт
+  final: 10,                                               // після цієї станції чекає останній бос
   station: 1000, meters: 25,                               // метрів між станціями, метрів за секунду на повному ходу
   maxWagons: 6, duoMany: 1.5, duoHp: 1.32, start: 45, horn: 18, burn: 8, saveAt: .35,        // скільки секунд горить зламаний вагон і до якого рівня його треба полагодити
   riskMany: 1.4, riskHp: 1.25, riskPay: 1.15, mult: 1.5, multStep: .25, multMax: 3,                               // множник очок: небезпечна колія x1.5, далі +0.25 за кожну поспіль
@@ -22,11 +23,15 @@ const ZOMBIES = {
   toss:  { pay: 60, hp: 5.5, sp: 5, bite: 0,   k: 2.5, c: '#6f8f5a', from: 99, boss: 1, n: 'Каменяр', say: 'Каменяр! Тікай із червоних кіл' },
   slam:  { pay: 60, hp: 6.5, sp: 5, bite: 0,   k: 1.9, c: '#c2663f', from: 99, boss: 1, n: 'Стрибун', say: 'Стрибун лізе на дах! Не стій у колі' },
   hook:  { pay: 60, hp: 6.5, sp: 5, bite: 3,   k: 2.4, c: '#4f8794', from: 99, boss: 1, n: 'Якір', say: 'Ззаду Якір! Не дай йому зачепитись' },
+  /* частини останнього боса: катапульта на даху й паща-топка. boss: 2, бо по черзі зі звичайними не виходять */
+  kcat:  { pay: 90, hp: 4.5,  sp: 0, bite: 0, k: 1.5, c: '#8a5a44', from: 99, boss: 2, n: 'Катапульта' },
+  king:  { pay: 300, hp: 7.5, sp: 0, bite: 0, k: 1.9, c: '#ff8a2b', from: 99, boss: 2, n: 'Пожирач' },
 };
 /* Події в дорозі: len — довжина в метрах */
 const EVENTS = {
   tunnel: { len: 260, say: 'Тунель! Ухиляйся від балок і лови ящики' },
   raid:   { len: 330, say: 'Чужий потяг! Стань біля трапа, щоб скинути його' },
+  final:  { len: 300, say: 'Це Пожирач, останній бос! Збий катапульту в нього на даху' },
 };
 const BIOMES = [
   { n: 'Нічний ліс', tip: 'на колії лежать колоди',   top: '#16264f', bot: '#4b7f8c', ground: '#2f5d50', light: '#cfe0ff' },
@@ -36,13 +41,13 @@ const BIOMES = [
 ];
 /* Покращення на станції. max — скільки разів можна взяти */
 const UPS = [
-  { id: 'dmg',   n: 'Важкі кулі',      d: 'Урон +40%', max: 6 },
+  { id: 'dmg',   n: 'Важкі кулі',      d: 'Шкода +40%', max: 6 },
   { id: 'rate',  n: 'Швидкий затвор',  d: 'Стріляєш на 25% частіше', max: 6 },
   { id: 'multi', n: 'Подвійний ствол', d: 'Ще одна куля в іншого зомбі', max: 3 },
   { id: 'legs',  n: 'Прудкі ноги',     d: 'Бігаєш на 18% швидше', max: 3 },
   { id: 'coal',  n: 'Добре вугілля',   d: 'Топка холоне на 25% повільніше', max: 3 },
   { id: 'fix',   n: 'Великий молоток', d: 'Ремонт удвічі швидший, усі вагони +30', max: 2 },
-  { id: 'spike', n: 'Шипи на бортах',  d: 'Ранять усіх, хто чіпляється', max: 3 },
+  { id: 'spike', n: 'Шипи на бортах',  d: 'Ранять усіх, хто чіпляється до вагонів', max: 3 },
   { id: 'chain', n: 'Електротрос',     d: 'Блискавка перескакує на сусіднього зомбі. Кожен рівень додає ще одного', max: 3 },
   { id: 'horn',  n: 'Гучний гудок',    d: 'Гудок готовий на 18% швидше', max: 3 },
   { id: 'heart', n: 'Аптечка',         d: 'Зайве серце і повне лікування', max: 3 },
@@ -50,8 +55,8 @@ const UPS = [
 /* ===== ВАГОНИ: slots — місця під прилади ===== */
 const WAGONS = {
   pass:  { n: 'Звичайний', d: '2 прилади, 2 пасажири',         price: 70,  hp: 100, slots: 2, seats: 2 },
-  armor: { n: 'Броньований', d: 'удвічі міцніший, 1 прилад, 1 пасажир', price: 100, hp: 210, slots: 1, seats: 1 },
-  coal:  { n: 'Вугільний', d: 'купа вугілля, 1 прилад, 1 пасажир', price: 85, hp: 100, slots: 1, seats: 1 },
+  armor: { n: 'Броньований', d: '2 прилади, 1 пасажир, власні шипи', price: 120, hp: 230, slots: 2, seats: 1, spike: 1 },
+  coal:  { n: 'Вугільний', d: '2 прилади, 2 пасажири, своя купа вугілля', price: 90, hp: 100, slots: 2, seats: 2, sx: [-2.45, 2.25], fx: -.95, kx: .75 },   // sx: місця приладів, fx: круг ремонту, kx: круг вугілля
 };
 const wagonPrice = (t, n) => WAGONS[t].price + 35 * (n - 1);
 /* ===== ПРИЛАДИ на дах: рівні 1–3, кожен рівень x1.6 сили ===== */
@@ -70,6 +75,7 @@ const LOCOS = {
   bull:   { n: 'Бульдог',      d: 'усі вагони на 30% міцніші', price: 140, hp: 1.3, c: ['#5b6b3a', '#8a9a4a', '#e8dfb0'] },
   arrow:  { n: 'Стріла',       d: 'на 20% швидший хід і очки, але топка жере більше', price: 260, sp: 1.2, drain: 1.15, c: ['#2b5fa8', '#e9f1ff', '#7fe3ff'] },
   dragon: { n: 'Дракон',       d: 'голова сама палить усіх зомбі у вогняному колі біля паровоза й першого вагона', price: 420, fire: 1, range: 9.5, c: ['#7a2438', '#2b1730', '#ff8a2b'] },
+  gold:   { n: 'Золотий експрес', d: 'за перемогу над Пожирачем: вагони на 20% міцніші, хід на 10% швидший', price: 0, win: 1, hp: 1.2, sp: 1.1, c: ['#d99a1c', '#b3202f', '#fff3c4'] },
 };
 const HEROES = {
   driver: { n: 'Машиніст',  d: 'усього потроху', price: 0, c: ['#f0503c', '#ffc53d'] },
@@ -94,7 +100,9 @@ const SAVE = 'last-wagon-v3'; let S = { best: 0, runs: [], snd: 1, nuts: -1, loc
 try { S = { ...S, ...JSON.parse(localStorage.getItem(SAVE) || '{}') }; } catch (e) {}
 if (S.nuts < 0) S.nuts = Math.floor(S.best / 80);      // за рекорд, поставлений до появи депо
 /* Рейтинг один на всіх: сам (можна з помічниками) чи вдвох. log: p очки, d удвох, h з помічником, st станція */
-const TOP = 10, okLog = l => (Array.isArray(l) ? l : []).filter(r => r && r.p > 0 && r.p < 1e9).map(r => ({ p: Math.round(r.p), d: r.d ? 1 : 0, h: r.h ? 1 : 0, st: r.st > 0 && r.st < 1e4 ? Math.round(r.st) : 0 })).sort((a, b) => b.p - a.p).slice(0, TOP);
+const cleanName = s => Array.from(String(s || '').replace(/[\u0000-\u001f<>&"`\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 12).join(''), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);   // ім'я: до 12 знаків, без розмітки
+S.name = cleanName(S.name);
+const TOP = 10, okLog = l => (Array.isArray(l) ? l : []).filter(r => r && r.p > 0 && r.p < 1e9).map(r => ({ p: Math.round(r.p), d: r.d ? 1 : 0, h: r.h ? 1 : 0, st: r.st > 0 && r.st < 1e4 ? Math.round(r.st) : 0, n: cleanName(r.n), m: cleanName(r.m), w: r.w ? 1 : 0 })).sort((a, b) => b.p - a.p).slice(0, TOP);
 const logOld = o => { const l = okLog([...(o.log || (o.runs || []).map(p => ({ p }))), ...(o.best2 > 0 ? [{ p: o.best2, d: 1 }] : [])]); if (o.best > 0 && !l.some(r => r.p === o.best)) l.unshift({ p: o.best, d: 0, h: 0, st: 0 }); return okLog(l); };
 S.log = logOld(S); S.best = Math.max(S.best || 0, S.best2 || 0); delete S.best2;
 const addRun = r => { const old = S.best || 0; r = okLog([r])[0]; S.best = Math.max(old, r ? r.p : 0); if (!r) return { rec: false, at: 0 }; S.log = okLog([...(S.log || []), r]); return { rec: r.p > old, at: S.log.findIndex(q => q.p === r.p && q.d === r.d) + 1 }; };

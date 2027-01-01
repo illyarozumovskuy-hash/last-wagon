@@ -16,9 +16,9 @@ const comboKey = c => { const [a, b] = c.slots; if (!a || !b) return ''; const k
 const comboWith = (c, i, t) => { const o = c.slots[1 - i]; return o ? COMBO[ckey(o.t, t)] : null; };
 /* темп і дальність */
 const cRate = (c, t) => { const k = c.ck; return (k === 'bot+turret' && t === 'turret') || (k === 'bot+gun' && t === 'gun') ? 1.35 : 1; }, cRange = (k, t) => k === 'lamp+turret' && t === 'turret' ? 1.33 : 1;
-const setBurn = (z, dps, s = 2.4) => { z.brn = s; z.brd = Math.max(z.brd || 0, dps); z.fire = Math.max(z.fire || 0, s); z.fr = 0; }, setStun = (z, s) => { z.stun = Math.max(z.stun || 0, isBoss(z) ? s * .35 : s); z.zap = Math.max(z.zap || 0, s); };
+const setBurn = (z, dps, s = 2.4, by = '') => { z.brn = s; z.brb = by; z.brd = Math.max(z.brd || 0, dps); z.fire = Math.max(z.fire || 0, s); z.fr = 0; }, setStun = (z, s) => { z.stun = Math.max(z.stun || 0, isBoss(z) ? s * .35 : s); z.zap = Math.max(z.zap || 0, s); };
 function stepCombo(dt) {
-  g.zs.forEach(z => { if (z.stun > 0) z.stun -= dt; if (z.lit > 0) z.lit -= dt; if (z.brn > 0 && alive(z)) { z.brn -= dt; if ((z.brt = (z.brt || 0) - dt) < 0) { z.brt = .3; hurtZ(z, z.brd * .3, 0); } if (z.brn <= 0) z.brd = 0; } });
+  g.zs.forEach(z => { if (z.stun > 0) z.stun -= dt; if (z.lit > 0) z.lit -= dt; if (z.brn > 0 && alive(z)) { z.brn -= dt; if ((z.brt = (z.brt || 0) - dt) < 0) { z.brt = .3; hurtZ(z, z.brd * .3, 0, z.brb || 'flame'); } if (z.brn <= 0) z.brd = 0; } });
   g.cars.forEach(c => { const k = comboKey(c); if (k !== (c.ck || '')) { c.ck = k; comboLink(c); if (k && mode === 'play' && !g.quietC) comboNew(c, COMBO[k]); } if (c.cl) { const q = .5 + .5 * Math.sin(g.t * 4 + c.id); c.cl.pulse.position.x = lerp(-1.35, 1.35, (g.t * .6 + c.id * .3) % 1); c.cl.pulse.scale.setScalar(.09 + q * .04); } }); g.quietC = 0;
 }
 function comboLink(c) {   // світний кабель між приладами

@@ -41,9 +41,10 @@ function stepBolts(dt) {
   }); [A, B].forEach(m => { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; });
 }
 /* розряд від підстреленого зомбі до сусідів: кожен рівень «Електротроса» додає ще одну ланку */
+const CHAIN = .65;   // скільки шкоди лишається в кожного наступного
 function chainOn(z, d, n) {
   const seen = [z], c = q => q.p.clone().add(V(0, .95 * ZOMBIES[q.t].k, 0)); let a = z; z.zap = .22;
-  while (n-- > 0) { let b = null, bd = 4.2; g.zs.forEach(o => { if (!aimed(o) || seen.includes(o)) return; const l = o.p.distanceTo(a.p); if (l < bd) { bd = l; b = o; } }); if (!b) break; zap(c(a), c(b)); b.zap = .35; seen.push(b); d *= .65; hurtZ(b, d, 0); a = b; }
+  while (n-- > 0) { let b = null, bd = 4.2; g.zs.forEach(o => { if (!aimed(o) || seen.includes(o)) return; const l = o.p.distanceTo(a.p); if (l < bd) { bd = l; b = o; } }); if (!b) break; zap(c(a), c(b)); b.zap = .35; seen.push(b); d *= CHAIN; hurtZ(b, d, 0, 'chain'); a = b; }
   if (seen.length > 1 && BOLT.snd < 0) { BOLT.snd = .12; beep(1500, .06, 'sawtooth', .018, 420); }
 }
 /* ---- коло на землі: куди дістає прилад чи дракон ---- */
@@ -53,7 +54,7 @@ function rangeRing(k, on, x, r, c, op) {
   m.op += ((on ? op : 0) - m.op) * .15; m.visible = m.op > .01; if (on) { m.position.x = x; m.scale.setScalar(r); } m.children[0].material.opacity = m.op; m.children[1].material.opacity = m.op * .16;
 }
 function stepRange() {
-  let d = null, x = 0; if (g.build) { const q = g.sel && g.cars[g.sel[0]], s = q && q.slots[g.sel[1]]; if (s) d = [s.t, s.l, comboKey(q)]; else if (g.look && g.look.d && q) d = [g.look.d, 1, ckey(g.look.d, (q.slots[1 - g.sel[1]] || {}).t || '')]; if (d) x = q.x + slotX(g.sel[1]); } else if (mode === 'depo' && TRY.part) { d = [TRY.part, 1]; x = g.cars[0].x + slotX(0); }
+  let d = null, x = 0; if (g.build) { const q = g.sel && g.cars[g.sel[0]], s = q && q.slots[g.sel[1]]; if (s) d = [s.t, s.l, comboKey(q)]; else if (g.look && g.look.d && q) d = [g.look.d, 1, ckey(g.look.d, (q.slots[1 - g.sel[1]] || {}).t || '')]; if (d) x = q.x + slotX(g.sel[1], q); } else if (mode === 'depo' && TRY.part) { d = [TRY.part, 1]; x = g.cars[0].x + slotX(0); }
   const D = d && DEVICES[d[0]]; rangeRing('dev', !!D && D.range > 1, x, D ? (D.range + (d[1] - 1) * .5) * cRange(d[2], d[0]) : 1, '#7fe3ff', .75);
 }
 /* ---- паровоз «Дракон»: голова на носі повертається до зомбі, а вогонь загинається вздовж потяга ---- */
@@ -65,7 +66,7 @@ function stepDragon(dt, run) {
   const HX = LOCO + DRG.hx, F = Math.PI / 2; let want = F + Math.sin(g.t * .7) * .12; if (to) { const d = Math.atan2(to.x - HX, to.z) - F; want = F + clamp(Math.atan2(Math.sin(d), Math.cos(d)), -DRG.max, DRG.max); } const df = want - DRG.a; DRG.a += df * Math.min(1, dt * 8); DRG.br = lerp(DRG.br, to ? 1 : 0, Math.min(1, dt * 10));
   H.rotation.y = DRG.a; H.position.y = DRG.hy + Math.sin(g.t * 3) * .025; H.jaw.rotation.z = -.06 - DRG.br * .42;
   if (to && Math.abs(df) < .35) { const s = Math.sin(DRG.a), c = Math.cos(DRG.a), p = V(HX + s * 1.95, H.position.y - .3, c * 1.95), l = Math.hypot(to.x - p.x, to.z - p.z), k = Math.min(3.2, l * .5); jet(p, to, 0, dt, 1.2, V(p.x + s * k, 0, p.z + c * k), 1 + clamp((l - 4) * .06, 0, .7)); if ((DRG.w = (DRG.w || 0) - dt) < 0) { DRG.w = .2; beep(rnd(55, 75), .28, 'sawtooth', .022, 40); } }
-  if (n.length && (g.df = (g.df || 0) - dt) < 0) { g.df = .3; n.forEach(([z]) => { z.fire = .8; z.fr = 0; hurtZ(z, .75 * 1.12 ** g.st, 0); }); }
+  if (n.length && (g.df = (g.df || 0) - dt) < 0) { g.df = .3; n.forEach(([z]) => { z.fire = .8; z.fr = 0; hurtZ(z, .75 * 1.12 ** g.st, 0, 'dragon'); }); }
   rangeRing('drg', run || demo || g.phase === 'stop', X, R, '#ff9a3d', demo ? .75 : n.length ? .5 : .26);
 }
 /* готуємо все наперед, щоб перший постріл чи вогонь не пригальмував гру */

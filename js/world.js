@@ -86,7 +86,7 @@ function makeLoco(kind) {
   b.as('stone'); for (let i = 0; i < 18; i++) b.add(G.ico, i % 3 ? '#2b2036' : '#4a3a5a', [-1.8 + (i % 3) * .2, ROOF + .1 + (i % 4) * .05, (i / 17 - .5) * 1.95], [.25, .22, .25], [i, i, 0]); b.as('metal');
   if (kind === 'bull') { b.add(G.box, '#8b9aa6', [3.9, 1, 0], [.35, 1.3, 2.5], [0, 0, -.25]);[-1, 1].forEach(z => b.add(G.box, '#55636f', [1.6, 1.7, z * .98], [3.2, .7, .12]).add(G.cone, '#fff8ec', [4.2, 1.5, z * .8], [.16, .7, .16], [0, 0, -1.3])); }
   if (kind === 'arrow') { b.add(G.cone, B2, [4.4, 1.9, 0], [.95, 2, .95], [0, 0, -Math.PI / 2]);[-1, 1].forEach(z => b.add(G.box, C2, [1.4, 1.95, z * .95], [4.2, .16, .08]).add(G.cone, C2, [-.9, 3.6, z * .7], [.12, 1.1, .5], [0, 0, .9])); }
-  if (kind === 'dragon') dragonLoco(b, g);
+  if (kind === 'dragon') dragonLoco(b, g); if (kind === 'gold') goldLoco(b);
   b.build(MAT, g); W.lamp = lampBeam(new T.Mesh(new T.CylinderGeometry(.2, 3, 15, 26, 1, true), beamMat('#ffe0a0', .16))); W.lamp.rotation.z = Math.PI / 2; W.lamp.position.set(kind === 'dragon' ? 13.4 : 11.2, 2.4, 0); g.add(W.lamp); W.fire = one(G.sph, '#ff8a2b', [-1.52, 1.62, 1.1], [.3, .3, .12], undefined, g, GLOW); return g;
 }
 const makeCar = (i, type) => LOD(.15, () => makeCar0(i, type));
@@ -98,7 +98,7 @@ function makeCar0(i, type) {
   b.add(G.box, dk, [-3.28, 1, 0], [.6, .14, .26]);[-1, 1].forEach(z => b.add(G.cyl, '#4a3a58', [-3.12, 1.1, z * .75], [.17, .1, .17], [0, 0, pi]).as('glow').add(G.sph, '#ff5a3c', [-3.06, 2.25, z * .95], [.06, .11, .11]).as('metal'));
   if (type !== 'armor') for (let q = 0; q < 5; q++)[-1, 1].forEach(z => { const x = -2.2 + q * 1.1; b.as('wood').add(G.box, cream, [x, 2.05, z * 1.165], [.84, .76, .07]).as('glow').add(G.box, q === (i * 2 + 1) % 5 ? '#e79a4a' : '#ffcf66', [x, 2.05, z * 1.2], [.66, .58, .05]).as('wood').add(G.box, cream, [x, 2.14, z * 1.225], [.66, .05, .04]).add(G.box, cream, [x, 1.65, z * 1.23], [.9, .06, .16]).as(z > 0 || q % 2 ? 'cloth' : 'cloth').add(G.box, q % 2 ? '#d9604c' : '#d9604c', [x - .25, 2.1, z * 1.226], [.12, .46, .03]).add(G.box, '#d9604c', [x + .25, 2.1, z * 1.226], [.12, .46, .03]).as('metal'); });
   if (type === 'armor') for (let q = 0; q < 6; q++)[-1, 1].forEach(z => b.add(G.box, q % 2 ? '#8b9aa6' : '#55636f', [-2.45 + q * .98, 1.75, z * 1.24], [.9, 1.3, .1]).add(G.lo, '#c9d6de', [-2.8 + q * .98, 2.3, z * 1.3], .05).add(G.lo, '#c9d6de', [-2.1 + q * .98, 1.2, z * 1.3], .05).as('glow').add(G.box, '#ffcf66', [-2.45 + q * .98, 2.05, z * 1.29], [.5, .1, .04]).as('metal'));
-  if (type === 'coal') b.as('stone'); if (type === 'coal') for (let i = 0; i < 16; i++) b.add(G.ico, i % 3 ? '#2b2036' : '#4a3a5a', [2.55 + (i % 3) * .16, ROOF + .12, (i / 15 - .5) * 2.1], [.27, .22, .27], [i, i, 0]);
+  if (type === 'coal') b.as('stone'); if (type === 'coal') for (let i = 0; i < 16; i++) b.add(G.ico, i % 3 ? '#2b2036' : '#4a3a5a', [.05 + (i % 8) * .2, ROOF + .1 + (i > 7 ? .14 : 0), -1.02 - (i % 2) * .12], [.27, .22, .27], [i, i, 0]);
   [-2.72, 2.72].forEach(x => [-1, 1].forEach(z => b.as('metal').add(G.box, '#2b2036', [x, 2.36, z * 1.24], [.16, .05, .2]).add(G.cone, '#2b2036', [x, 2.3, z * 1.31], [.1, .1, .1]).as('glow').add(G.ico, '#ffb45a', [x, 2.18, z * 1.31], [.06, .08, .06])));
   b.as('metal'); for (let q = 0; q < 12; q++)[-1, 1].forEach(z => b.add(G.ico, '#c7a06a', [-2.75 + q * .5, 1.27, z * 1.21], .035));[-1, 1].forEach(z => { b.add(G.box, '#c7a06a', [2.98, 1.85, z * .62], [.06, 1.5, .05]).add(G.box, '#c7a06a', [2.98, 1.85, z * .95], [.06, 1.5, .05]); for (let q = 0; q < 6; q++) b.add(G.box, '#c7a06a', [2.98, 1.25 + q * .25, z * .785], [.05, .045, .34]); });
   b.build(MAT, g); return g;
@@ -120,7 +120,7 @@ function fitCar(c, spike, hull, bull) {
   swap(c.g, 'fit', b => {
     for (let i = 0; i < hull; i++)[-1, 1].forEach(z => b.add(G.box, '#c9d6de', [-2.6 + i * 1.3, 1.85, z * 1.25], [.16, 1.5, .1]).add(G.lo, '#ffc53d', [-2.6 + i * 1.3, 2.4, z * 1.32], .08).add(G.lo, '#ffc53d', [-2.6 + i * 1.3, 1.3, z * 1.32], .08));
     if (bull)[-1, 1].forEach(z => b.add(G.box, '#8a9a4a', [0, 1.16, z * 1.27], [5.9, .34, .1]));
-    const n = [0, 5, 7, 9][spike], L = .34 + spike * .16; for (let i = 0; i < n; i++)[-1, 1].forEach(z => b.add(G.cone, spike > 2 ? '#ffd36b' : '#dfe8ee', [-2.6 + i * 5.2 / (n - 1), .98, z * (1.2 + L / 2)], [.12, L, .12], [z * Math.PI / 2, 0, 0]));
+    const n = [0, 5, 7, 9, 11][spike], L = .34 + spike * .16; for (let i = 0; i < n; i++)[-1, 1].forEach(z => b.add(G.cone, spike > 2 ? '#ffd36b' : '#dfe8ee', [-2.6 + i * 5.2 / (n - 1), .98, z * (1.2 + L / 2)], [.12, L, .12], [z * Math.PI / 2, 0, 0]));
   });
 }
 function fitLoco(o, coal, horn, stove, scrap) {
@@ -162,7 +162,7 @@ function pad(par, c, k) { const o = new T.Mesh(new T.RingGeometry(.62, .8, 28), 
 const zGeo = {};
 const zMesh = t => LOD(.29, () => zMesh0(t));
 function zMesh0(t) {
-  if (t === 'log') return logMesh();
+  if (t === 'log') return logMesh(); if (ZOMBIES[t].boss === 2) { const o = () => new T.Object3D(); return { g: new T.Group(), legs: [o(), o()], arm: o() }; }
   if (!zGeo[t]) { const c = ZOMBIES[t].c, dk = COL(c).multiplyScalar(.62), sh = { walk: '#5a5f8f', fast: '#b5563f', jump: '#3f4a78', fat: '#7a5a3f', boss: '#33284a', toss: '#6b4f3a', slam: '#4a2f4f', hook: '#2f4a63', iron: '#46506a' }[t], w = t === 'fat' || ZOMBIES[t].boss ? 1.5 : 1;
     const sd = COL(sh).multiplyScalar(.7), lc = COL(c).multiplyScalar(1.25), b = new Batch('cloth').add(G.cyl, sh, [0, .8, 0], [.27 * w, .5, .22 * w]).add(G.sph, sh, [0, 1.02, 0], [.3 * w, .13, .23 * w]);
     for (let i = 0; i < 8; i++) { const q = i / 8 * 6.283; b.add(G.box, i % 2 ? sd : sh, [Math.sin(q) * .25 * w, .54 - i % 3 * .03, Math.cos(q) * .2 * w], [.17 * w, .16, .05], [0, q, (i % 3 - 1) * .2]); }   // подертий поділ

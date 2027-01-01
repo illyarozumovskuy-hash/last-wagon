@@ -3,7 +3,7 @@
 const WX = { n: 260, p: [], k: 0, s: 0 }, STORMS = [[180, 420], [560, 830]];
 const cold2 = () => W.b === 3 ? BAL.snowDrain : 1, vis = () => 1 - BAL.stormVis * WX.s;
 const blocked = () => g.zs.some(z => z.t === 'log' && z.hp > 0 && z.st === 'log' && z.p.x < LOCO + 7.5);
-function planLogs() { g.city = 5; g.logs = W.b ? [] : !g.st ? [600] : g.st % 3 === 2 ? [320, 700] : [75, 575]; }
+function planLogs() { g.city = 5; g.logs = W.b || g.st === BAL.final ? [] : !g.st ? [600] : g.st % 3 === 2 ? [320, 700] : [75, 575]; }
 function stepBiome(dt, v) {
   const ride = g.phase === 'ride' && !g.over, play = mode === 'play';
   if (ride && play && !guest() && !g.tut) {
@@ -18,7 +18,7 @@ function stepBiome(dt, v) {
     if (blocked() && ride) { if ((lg.gr = (lg.gr || 0) - dt) < 0) { lg.gr = .16; burst(W.s, V(LOCO + 5, .8, rnd(-1.2, 1.2)), ['#d9b07a', '#7a5138', '#ffd36b'], 3, 3.5); g.shake = Math.max(g.shake, .06); beep(70 + Math.random() * 30, .1, 'sawtooth', .05, 45); } lg.m.g.rotation.x = Math.sin(g.t * 34) * .02; if (!guest()) { lg.hp -= lg.mx * dt / BAL.ram; if (lg.hp <= 0) { lg.hp = .001; hurtZ(lg, 1, 0); } } }
   }
   /* буря: видно й стріляти можна лише поблизу */
-  const on = play && W.b === 2 && g.phase === 'ride' && STORMS.some(q => g.leg > q[0] && g.leg < q[1]), s0 = WX.s; WX.s = lerp(WX.s, on ? 1 : 0, 1 - Math.exp(-dt * 1.1)); if (on && s0 < .05 && WX.s >= .05) { toast('Піщана буря! Стріляти можна лише зблизька', 3200); beep(140, 1.6, 'sawtooth', .05, 90); }
+  const on = play && W.b === 2 && g.st !== BAL.final && g.phase === 'ride' && STORMS.some(q => g.leg > q[0] && g.leg < q[1]), s0 = WX.s; WX.s = lerp(WX.s, on ? 1 : 0, 1 - Math.exp(-dt * 1.1)); if (on && s0 < .05 && WX.s >= .05) { toast('Піщана буря! Стріляти можна лише зблизька', 3200); beep(140, 1.6, 'sawtooth', .05, 90); }
   const F = W.s.fog, d = cam.position.distanceTo(V(cv.x, 2, 0)); const gust = .85 + .15 * Math.sin(g.t * 1.7) * Math.sin(g.t * .63 + 1); F.near = lerp(34, d - 1.5, WX.s); F.far = lerp(95, d + 10, WX.s); if (WX.s > .01) { F.color.lerp(COL('#c9854a'), WX.s * .92); W.sun.intensity *= 1 - .45 * WX.s; W.hemi.intensity *= 1 - .18 * WX.s; } stepStorm(dt, v, WX.s * (1 - RD.dk), gust);
   /* сніг і пісок у повітрі */
   const snow = W.b === 3 && (play ? 1 : 0), want = Math.max(snow, WX.s) * (1 - RD.dk); WX.k = lerp(WX.k, want, Math.min(1, dt * 1.5)); if (!WX.m) wxInit(); WX.m.visible = WX.k > .02; if (!WX.m.visible) return;
